@@ -16,6 +16,8 @@ MonoBehaviour:
   displayName: "\uADFC\uC815\uC804"
   encounterType: 0
   contentPrefab: {fileID: 7536208844468226263, guid: 1439cfcd5994c2246a804ba91efcd121, type: 3}
+  positionOffset: {x: 0, y: 0, z: 0}
+  rotationOffset: {x: 0, y: 0, z: 0}
   progressReward: 15
   clueText: "\uBD88\uAE38\uC740 \uAE30\uB85D\uBCF4\uB2E4 \uBA3C\uC800 \uD754\uC801\uC744
     \uB0A8\uAE34\uB2E4."

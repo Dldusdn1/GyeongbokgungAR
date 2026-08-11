@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 9025419568708127061}
   - component: {fileID: 7362245073655471316}
   - component: {fileID: 4933836893105345784}
+  - component: {fileID: 9153783684253777471}
   m_Layer: 0
   m_Name: Anomaly_Test
   m_TagString: Untagged
@@ -112,3 +113,15 @@ SphereCollider:
   serializedVersion: 3
   m_Radius: 0.5
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &9153783684253777471
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4549555725942278370}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 40d73eec4bcdbeb4c8abf19159a8c4c9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EncounterLifecycle

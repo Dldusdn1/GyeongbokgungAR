@@ -1,0 +1,195 @@
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+public sealed class ExplorationFlowController : MonoBehaviour
+{
+    [Header("GPS")]
+    [SerializeField] private PlaceDetector placeDetector;
+
+    [Header("VPS")]
+    [SerializeField] private VpsLocalizationProvider vpsProvider;
+
+    [Header("Encounter")]
+    [SerializeField] private EncounterController encounterController;
+
+    [Header("UI")]
+    [SerializeField] private Button scanButton;
+    [SerializeField] private TMP_Text statusText;
+
+    private void Awake()
+    {
+        if (scanButton != null)
+        {
+            scanButton.gameObject.SetActive(false);
+            scanButton.onClick.AddListener(StartVpsScan);
+        }
+    }
+
+    private void OnEnable()
+    {
+        if (placeDetector != null)
+        {
+            placeDetector.PlaceEntered += HandlePlaceEntered;
+            placeDetector.PlaceExited += HandlePlaceExited;
+        }
+
+        if (vpsProvider != null)
+        {
+            vpsProvider.StateChanged += HandleVpsStateChanged;
+        }
+    }
+
+    private void OnDisable()
+    {
+        if (placeDetector != null)
+        {
+            placeDetector.PlaceEntered -= HandlePlaceEntered;
+            placeDetector.PlaceExited -= HandlePlaceExited;
+        }
+
+        if (vpsProvider != null)
+        {
+            vpsProvider.StateChanged -= HandleVpsStateChanged;
+        }
+    }
+
+    private void StartVpsScan()
+    {
+        if (vpsProvider == null)
+        {
+            Debug.LogError(
+                "[ExplorationFlow] VPS Provider is missing.",
+                this
+            );
+            return;
+        }
+
+        vpsProvider.StartLocalization();
+    }
+
+    private void HandlePlaceEntered(PlaceData place)
+    {
+        Debug.Log(
+            $"[ExplorationFlow] Arrived at {place.placeName}"
+        );
+
+        if (place.encounter != null &&
+            encounterController != null)
+        {
+            encounterController.SetEncounter(
+                place.encounter
+            );
+        }
+
+        if (statusText != null)
+        {
+            statusText.text =
+                $"Arrived at {place.placeName}.\n" +
+                "Scan the surrounding area.";
+        }
+
+        if (scanButton != null)
+        {
+            scanButton.gameObject.SetActive(true);
+            scanButton.interactable = true;
+        }
+    }
+
+    private void HandlePlaceExited(PlaceData place)
+    {
+        if (scanButton != null)
+        {
+            scanButton.gameObject.SetActive(false);
+        }
+
+        if (statusText != null)
+        {
+            statusText.text =
+                $"You left the {place.placeName} area.";
+        }
+    }
+
+    private void HandleVpsStateChanged(
+        VpsLocalizationState state)
+    {
+        switch (state)
+        {
+            case VpsLocalizationState.Idle:
+                break;
+
+            case VpsLocalizationState.Scanning:
+                if (statusText != null)
+                {
+                    statusText.text =
+                        "Scanning the environment...\n" +
+                        "Move the camera slowly.";
+                }
+
+                if (scanButton != null)
+                {
+                    scanButton.interactable = false;
+                }
+
+                break;
+
+            case VpsLocalizationState.Localized:
+                if (statusText != null)
+                {
+                    statusText.text =
+                        "Localization complete.\n" +
+                        "AR content is ready.";
+                }
+
+                if (scanButton != null)
+                {
+                    scanButton.gameObject.SetActive(false);
+                }
+
+                break;
+
+            case VpsLocalizationState.Failed:
+                if (statusText != null)
+                {
+                    statusText.text =
+                        "Localization failed.\n" +
+                        "Please scan again.";
+                }
+
+                ShowRetryButton();
+                break;
+
+            case VpsLocalizationState.TrackingLost:
+                if (statusText != null)
+                {
+                    statusText.text =
+                        "Tracking lost.\n" +
+                        "Please scan again.";
+                }
+
+                ShowRetryButton();
+                break;
+        }
+    }
+
+    private void ShowRetryButton()
+    {
+        if (scanButton == null)
+        {
+            return;
+        }
+
+        scanButton.gameObject.SetActive(true);
+        scanButton.interactable = true;
+    }
+
+    private void OnDestroy()
+    {
+        if (scanButton != null)
+        {
+            scanButton.onClick.RemoveListener(
+                StartVpsScan
+            );
+        }
+    }
+}
