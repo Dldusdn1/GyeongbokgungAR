@@ -9,6 +9,8 @@ EditorBuildSettings:
     path: Assets/Scenes/SampleScene.unity
     guid: 99c9720ab356a0642a771bea13969a05
   m_configObjects:
+    UnityEditor.XR.ARKit.ARKitSettings: {fileID: 11400000, guid: 5dd2d4f1453b5964494f37c9a77e8191, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+    com.unity.xr.arfoundation.simulation_settings: {fileID: 11400000, guid: ca189f01c56b9804690eed1d76f29fd9, type: 2}
     com.unity.xr.management.loader_settings: {fileID: 11400000, guid: d43d2a695472e804f9f2b96aa67e4bd9, type: 2}
   m_UseUCBPForAssetBundles: 0
