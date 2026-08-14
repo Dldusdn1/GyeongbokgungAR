@@ -80,6 +80,11 @@ public sealed class ExplorationFlowController : MonoBehaviour
             encounterController.SetEncounter(
                 place.encounter
             );
+
+            Debug.Log(
+                $"[ExplorationFlow] Encounter selected: " +
+                $"{place.encounter.DisplayName}"
+            );
         }
 
         if (statusText != null)
@@ -98,6 +103,10 @@ public sealed class ExplorationFlowController : MonoBehaviour
 
     private void HandlePlaceExited(PlaceData place)
     {
+        Debug.Log(
+            $"[ExplorationFlow] Left {place.placeName}"
+        );
+
         if (scanButton != null)
         {
             scanButton.gameObject.SetActive(false);
@@ -119,57 +128,90 @@ public sealed class ExplorationFlowController : MonoBehaviour
                 break;
 
             case VpsLocalizationState.Scanning:
-                if (statusText != null)
-                {
-                    statusText.text =
-                        "Scanning the environment...\n" +
-                        "Move the camera slowly.";
-                }
-
-                if (scanButton != null)
-                {
-                    scanButton.interactable = false;
-                }
-
+                HandleScanning();
                 break;
 
             case VpsLocalizationState.Localized:
-                if (statusText != null)
-                {
-                    statusText.text =
-                        "Localization complete.\n" +
-                        "AR content is ready.";
-                }
-
-                if (scanButton != null)
-                {
-                    scanButton.gameObject.SetActive(false);
-                }
-
+                HandleLocalized();
                 break;
 
             case VpsLocalizationState.Failed:
-                if (statusText != null)
-                {
-                    statusText.text =
-                        "Localization failed.\n" +
-                        "Please scan again.";
-                }
-
-                ShowRetryButton();
+                HandleLocalizationFailed();
                 break;
 
             case VpsLocalizationState.TrackingLost:
-                if (statusText != null)
-                {
-                    statusText.text =
-                        "Tracking lost.\n" +
-                        "Please scan again.";
-                }
-
-                ShowRetryButton();
+                HandleTrackingLost();
                 break;
         }
+    }
+
+    private void HandleScanning()
+    {
+        if (statusText != null)
+        {
+            statusText.text =
+                "Scanning the environment...\n" +
+                "Move the camera slowly.";
+        }
+
+        if (scanButton != null)
+        {
+            scanButton.interactable = false;
+        }
+    }
+
+    private void HandleLocalized()
+    {
+        if (statusText != null)
+        {
+            statusText.text =
+                "Localization complete.\n" +
+                "AR content is ready.";
+        }
+
+        if (scanButton != null)
+        {
+            scanButton.gameObject.SetActive(false);
+        }
+
+        if (encounterController == null)
+        {
+            Debug.LogError(
+                "[ExplorationFlow] Encounter Controller is missing.",
+                this
+            );
+            return;
+        }
+
+        encounterController.StartEncounter();
+
+        Debug.Log(
+            "[ExplorationFlow] Encounter started after localization."
+        );
+    }
+
+    private void HandleLocalizationFailed()
+    {
+        if (statusText != null)
+        {
+            statusText.text =
+                "Localization failed.\n" +
+                "Please scan again.";
+        }
+
+        ShowRetryButton();
+    }
+
+    private void HandleTrackingLost()
+    {
+        if (statusText != null)
+        {
+            statusText.text =
+                "Tracking lost.\n" +
+                "Please scan again.";
+        }
+
+        ShowRetryButton();
     }
 
     private void ShowRetryButton()

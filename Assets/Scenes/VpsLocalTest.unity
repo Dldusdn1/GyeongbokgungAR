@@ -744,6 +744,7 @@ GameObject:
   - component: {fileID: 723180934}
   - component: {fileID: 723180936}
   - component: {fileID: 723180937}
+  - component: {fileID: 723180938}
   m_Layer: 0
   m_Name: VpsTest
   m_TagString: Untagged
@@ -766,10 +767,9 @@ MonoBehaviour:
   arCamera: {fileID: 836106975}
   mockSiteOrigin: {fileID: 191234169}
   puzzleRoot: {fileID: 1728845093}
-  encounterController: {fileID: 723180936}
   localizationDelaySeconds: 2
   originDistanceMeters: 2
-  localizationSucceeds: 1
+  localizationSucceeds: 0
 --- !u!4 &723180935
 Transform:
   m_ObjectHideFlags: 0
@@ -817,6 +817,23 @@ MonoBehaviour:
   encounterController: {fileID: 723180936}
   scanButton: {fileID: 1741472176}
   statusText: {fileID: 1782390686}
+--- !u!114 &723180938
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 723180933}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1aeca75204ebb4b4cbe1cf7bbb289203, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ArCoreVpsLocalizer
+  earthManager: {fileID: 1875119460}
+  localizationTimeoutSeconds: 30
+  maxHorizontalAccuracyMeters: 5
+  maxYawAccuracyDegrees: 10
+  requireVpsCoverage: 1
 --- !u!1 &810772499
 GameObject:
   m_ObjectHideFlags: 0
@@ -2285,6 +2302,68 @@ Transform:
   - {fileID: 1592017311}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1875119457
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1875119459}
+  - component: {fileID: 1875119458}
+  - component: {fileID: 1875119460}
+  m_Layer: 0
+  m_Name: ARCore Extensions
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!114 &1875119458
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1875119457}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1b50ad3f5d9024549b0a549c5a03a084, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Google.XR.ARCoreExtensions::Google.XR.ARCoreExtensions.ARCoreExtensions
+  Session: {fileID: 1225220203}
+  Origin: {fileID: 1817892816}
+  CameraManager: {fileID: 836106979}
+  ARCoreExtensionsConfig: {fileID: 11400000, guid: 7ddd786f5b6aaa243a00fda3c246a9e4, type: 2}
+  CameraConfigFilter: {fileID: 0}
+--- !u!4 &1875119459
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1875119457}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1875119460
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1875119457}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04013b89158ee479c9d622e942e3b60b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Google.XR.ARCoreExtensions::Google.XR.ARCoreExtensions.AREarthManager
 --- !u!1 &2116198337
 GameObject:
   m_ObjectHideFlags: 0
@@ -3459,3 +3538,4 @@ SceneRoots:
   - {fileID: 1499371384}
   - {fileID: 810772503}
   - {fileID: 1240816928}
+  - {fileID: 1875119459}

@@ -1,4 +1,3 @@
-using System;
 using System.Collections;
 using UnityEngine;
 
@@ -8,7 +7,6 @@ public sealed class MockVpsLocalizer : VpsLocalizationProvider
     [SerializeField] private Transform arCamera;
     [SerializeField] private Transform mockSiteOrigin;
     [SerializeField] private GameObject puzzleRoot;
-    [SerializeField] private EncounterController encounterController;
 
     [Header("Mock VPS Settings")]
     [SerializeField] private float localizationDelaySeconds = 2f;
@@ -71,13 +69,9 @@ public sealed class MockVpsLocalizer : VpsLocalizationProvider
 
         ChangeState(VpsLocalizationState.Localized);
 
-        encounterController.StartEncounter();
-
         localizationCoroutine = null;
 
-        Debug.Log(
-            "[Mock VPS] Localization succeeded."
-        );
+        Debug.Log("[Mock VPS] Localization succeeded.");
     }
 
     private void HandleLocalizationFailure()
@@ -88,9 +82,7 @@ public sealed class MockVpsLocalizer : VpsLocalizationProvider
 
         localizationCoroutine = null;
 
-        Debug.Log(
-            "[Mock VPS] Localization failed."
-        );
+        Debug.Log("[Mock VPS] Localization failed.");
     }
 
     public void DebugLoseTracking()
@@ -98,8 +90,8 @@ public sealed class MockVpsLocalizer : VpsLocalizationProvider
         if (State != VpsLocalizationState.Localized)
         {
             Debug.LogWarning(
-                "[Mock VPS] Tracking can only be lost " +
-                "after localization."
+                "[Mock VPS] Tracking can only be lost after localization.",
+                this
             );
 
             return;
@@ -169,16 +161,6 @@ public sealed class MockVpsLocalizer : VpsLocalizationProvider
             return false;
         }
 
-        if (encounterController == null)
-        {
-            Debug.LogError(
-                "[Mock VPS] Encounter Controller is missing.",
-                this
-            );
-            return false;
-        }
-
         return true;
     }
-
 }
