@@ -5,6 +5,9 @@ apply from: '../shared/common.gradle'
 
 dependencies {
     implementation fileTree(dir: 'libs', include: ['*.jar'])
+    // Required by ARCore Extensions when Geospatial is enabled.
+    // This mirrors LocationModule.GetAndroidDependencies() in the arf6 package.
+    implementation 'com.google.android.gms:play-services-location:17+'
 **DEPS**}
 
 android {
