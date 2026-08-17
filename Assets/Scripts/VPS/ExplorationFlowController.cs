@@ -19,11 +19,39 @@ public sealed class ExplorationFlowController : MonoBehaviour
 
     private void Awake()
     {
+        CreateRuntimeStatusText();
+
         if (scanButton != null)
         {
             scanButton.gameObject.SetActive(false);
             scanButton.onClick.AddListener(StartVpsScan);
         }
+    }
+
+    private void CreateRuntimeStatusText()
+    {
+        if (statusText == null)
+        {
+            return;
+        }
+
+        TMP_Text runtimeStatusText = Instantiate(
+            statusText,
+            statusText.transform.parent
+        );
+
+        runtimeStatusText.name = "VPS Status (Runtime)";
+        runtimeStatusText.text = "VPS Status: Idle";
+        runtimeStatusText.fontSize = 24f;
+        runtimeStatusText.raycastTarget = false;
+
+        RectTransform statusRect = runtimeStatusText.rectTransform;
+        statusRect.anchoredPosition =
+            statusText.rectTransform.anchoredPosition +
+            new Vector2(0f, -70f);
+        statusRect.sizeDelta = new Vector2(700f, 100f);
+
+        statusText = runtimeStatusText;
     }
 
     private void OnEnable()
@@ -90,7 +118,7 @@ public sealed class ExplorationFlowController : MonoBehaviour
         if (statusText != null)
         {
             statusText.text =
-                $"Arrived at {place.placeName}.\n" +
+                $"VPS Status: Arrived at {place.placeName}.\n" +
                 "Scan the surrounding area.";
         }
 
@@ -115,7 +143,7 @@ public sealed class ExplorationFlowController : MonoBehaviour
         if (statusText != null)
         {
             statusText.text =
-                $"You left the {place.placeName} area.";
+                $"VPS Status: You left the {place.placeName} area.";
         }
     }
 
@@ -150,7 +178,7 @@ public sealed class ExplorationFlowController : MonoBehaviour
         if (statusText != null)
         {
             statusText.text =
-                "Scanning the environment...\n" +
+                "VPS Status: Scanning\n" +
                 "Move the camera slowly.";
         }
 
@@ -165,7 +193,7 @@ public sealed class ExplorationFlowController : MonoBehaviour
         if (statusText != null)
         {
             statusText.text =
-                "Localization complete.\n" +
+                "VPS Status: Localized\n" +
                 "AR content is ready.";
         }
 
@@ -195,7 +223,7 @@ public sealed class ExplorationFlowController : MonoBehaviour
         if (statusText != null)
         {
             statusText.text =
-                "Localization failed.\n" +
+                "VPS Status: Failed\n" +
                 "Please scan again.";
         }
 
@@ -207,7 +235,7 @@ public sealed class ExplorationFlowController : MonoBehaviour
         if (statusText != null)
         {
             statusText.text =
-                "Tracking lost.\n" +
+                "VPS Status: Tracking Lost\n" +
                 "Please scan again.";
         }
 

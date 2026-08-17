@@ -745,6 +745,7 @@ GameObject:
   - component: {fileID: 723180936}
   - component: {fileID: 723180937}
   - component: {fileID: 723180938}
+  - component: {fileID: 723180939}
   m_Layer: 0
   m_Name: VpsTest
   m_TagString: Untagged
@@ -759,7 +760,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 723180933}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 40112608f0b01d14b8e1d6708e603062, type: 3}
   m_Name: 
@@ -800,6 +801,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EncounterController
   encounter: {fileID: 11400000, guid: ed060da75bae3054fa026569c0603833, type: 2}
   contentParent: {fileID: 1728845094}
+  useCameraRelativeTestPlacement: 1
+  arCamera: {fileID: 836106981}
+  testPlacementDistance: 2
+  testPlacementVerticalOffset: -0.25
+  xrOrigin: {fileID: 1817892817}
+  cameraOffset: {fileID: 1592017311}
 --- !u!114 &723180937
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -813,7 +820,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ExplorationFlowController
   placeDetector: {fileID: 1499371383}
-  vpsProvider: {fileID: 723180934}
+  vpsProvider: {fileID: 723180938}
   encounterController: {fileID: 723180936}
   scanButton: {fileID: 1741472176}
   statusText: {fileID: 1782390686}
@@ -831,6 +838,23 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ArCoreVpsLocalizer
   earthManager: {fileID: 1875119460}
   timeoutSeconds: 30
+  forceDebugLocalization: 1
+--- !u!114 &723180939
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 723180933}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c21d5f6a7b84d04ab36b97260367b52, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::LocationServiceInitializer
+  desiredAccuracyInMeters: 10
+  updateDistanceInMeters: 1
+  initializationTimeoutSeconds: 20
+  logIntervalSeconds: 5
 --- !u!1 &810772499
 GameObject:
   m_ObjectHideFlags: 0
@@ -1228,7 +1252,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1093742384
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1664,7 +1688,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: ArrivalButton
+  m_text: '[DEV] DEBUG ARRIVAL'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -1757,7 +1781,7 @@ GameObject:
   - component: {fileID: 1320618332}
   - component: {fileID: 1320618331}
   m_Layer: 5
-  m_Name: DubugArrivalButton
+  m_Name: DebugArrivalButton_DEV
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1778,10 +1802,10 @@ RectTransform:
   - {fileID: 1282682549}
   m_Father: {fileID: 810772503}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -96.25, y: -161}
-  m_SizeDelta: {x: 160, y: 30}
+  m_AnchorMin: {x: 0.5, y: 0}
+  m_AnchorMax: {x: 0.5, y: 0}
+  m_AnchoredPosition: {x: 0, y: 100}
+  m_SizeDelta: {x: 320, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1320618331
 MonoBehaviour:
@@ -1852,7 +1876,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 1, g: 0.65, b: 0.12, a: 0.95}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -1907,9 +1931,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlaceDetector
   place:
-    placeName: 
-    latitude: 0
-    longitude: 0
+    placeName: Geunjeongjeon
+    latitude: 37.5780309682694
+    longitude: 126.976899252136
     enterRadius: 30
     encounter: {fileID: 11400000, guid: ed060da75bae3054fa026569c0603833, type: 2}
   resultText: {fileID: 1782390686}

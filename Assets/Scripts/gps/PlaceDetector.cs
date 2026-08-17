@@ -15,8 +15,15 @@ public class PlaceDetector : MonoBehaviour
 
     public bool IsInsidePlace { get; private set; }
 
+    private bool debugPlaceOverride;
+
     private void Update()
     {
+        if (debugPlaceOverride)
+        {
+            return;
+        }
+
         if (Input.location.status != LocationServiceStatus.Running)
         {
             return;
@@ -105,6 +112,7 @@ public class PlaceDetector : MonoBehaviour
         }
 
         IsInsidePlace = true;
+        debugPlaceOverride = true;
 
         Debug.Log(
             $"[PlaceDetector] DEBUG - {place.placeName} 도착",
@@ -122,6 +130,7 @@ public class PlaceDetector : MonoBehaviour
         }
 
         IsInsidePlace = false;
+        debugPlaceOverride = false;
 
         Debug.Log(
             $"[PlaceDetector] DEBUG - {place.placeName} 이탈",

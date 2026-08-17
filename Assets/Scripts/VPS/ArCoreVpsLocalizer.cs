@@ -22,11 +22,32 @@ public sealed class ArCoreVpsLocalizer : VpsLocalizationProvider
     )]
     [SerializeField] private bool requireVpsCoverage = true;
 
+    [Header("Development Testing")]
+    [Tooltip(
+        "Forces Localized after Scan in Editor or Development Builds only. " +
+        "Release builds always use the real ARCore localization flow."
+    )]
+    [SerializeField] private bool forceDebugLocalization;
+
     private Coroutine localizationCoroutine;
     private VpsAvailabilityPromise vpsPromise;
 
     public override void StartLocalization()
     {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        if (forceDebugLocalization)
+        {
+            if (localizationCoroutine != null)
+            {
+                StopCoroutine(localizationCoroutine);
+            }
+
+            localizationCoroutine =
+                StartCoroutine(ForceDebugLocalizationRoutine());
+            return;
+        }
+#endif
+
         if (earthManager == null)
         {
             Debug.LogError(
@@ -46,6 +67,23 @@ public sealed class ArCoreVpsLocalizer : VpsLocalizationProvider
         localizationCoroutine =
             StartCoroutine(LocalizeRoutine());
     }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    private IEnumerator ForceDebugLocalizationRoutine()
+    {
+        ChangeState(VpsLocalizationState.Scanning);
+
+        yield return null;
+
+        Debug.Log(
+            "[ARCore VPS] DEBUG localization forced.",
+            this
+        );
+
+        ChangeState(VpsLocalizationState.Localized);
+        localizationCoroutine = null;
+    }
+#endif
 
     private IEnumerator LocalizeRoutine()
     {
