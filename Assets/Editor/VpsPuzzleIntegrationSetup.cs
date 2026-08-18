@@ -234,30 +234,30 @@ public static class VpsPuzzleIntegrationSetup
             true,
             "GEUNJEONGJEON",
             "Geunjeongjeon",
-            37.5780309682694d,
-            126.976899252136d,
+            37.578530d,
+            126.976923d,
             30f,
             50f,
             geunEncounter
         );
         ConfigurePlace(
             places.GetArrayElementAtIndex(1),
-            false,
+            true,
             "SAJEONGJEON",
             "Sajeongjeon",
-            0d,
-            0d,
+            37.579069d,
+            126.977006d,
             30f,
             50f,
             sajeongEncounter
         );
         ConfigurePlace(
             places.GetArrayElementAtIndex(2),
-            false,
+            true,
             "GYEONGHOERU",
             "Gyeonghoeru",
-            0d,
-            0d,
+            37.579750d,
+            126.975889d,
             30f,
             50f,
             gyeongEncounter
