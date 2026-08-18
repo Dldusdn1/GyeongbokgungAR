@@ -15,5 +15,7 @@ EditorBuildSettings:
     path: Assets/Scenes/Test_Scene/Test_UI_Main.unity
     guid: 5cb3924950fab754e8be9a6c5fa8e8f6
   m_configObjects:
+    com.unity.addressableassets: {fileID: 11400000, guid: 0b77edd85ef63f841bce17da619ae717, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+    com.unity.localization.settings: {fileID: 11400000, guid: 041b3c55f911bf542a2624e4958f09d7, type: 2}
   m_UseUCBPForAssetBundles: 0

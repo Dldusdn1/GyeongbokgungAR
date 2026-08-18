@@ -3,18 +3,54 @@ using UnityEngine;
 public class UIButtonManager : MonoBehaviour
 {
     public GameObject splashPanel;
-    public GameObject startPanel;
-    public GameObject cameraPanel;
-    public GameObject locationPanel;
+    public GameObject arrowPanel;
     public GameObject loginPanel;
+    public GameObject startPanel;
+    public GameObject explainPanel;
+    public GameObject mainPanel;
+    public GameObject chatPanel;
+    public GameObject mapPanel;
+    public GameObject questPanel;
+    public GameObject settingPanel;
+    public GameObject endingPanel1;
+    public GameObject endingPanel2;
+    public GameObject endingPanel3;
+    public GameObject miniGamePanel;
 
     private void CloseAllPanels()
     {
         splashPanel.SetActive(false);
-        startPanel.SetActive(false);
-        cameraPanel.SetActive(false);
-        locationPanel.SetActive(false);
+        arrowPanel.SetActive(false);
         loginPanel.SetActive(false);
+        startPanel.SetActive(false);
+        explainPanel.SetActive(false);
+        mainPanel.SetActive(false);
+        chatPanel.SetActive(false);
+        mapPanel.SetActive(false);
+        questPanel.SetActive(false);
+        settingPanel.SetActive(false);
+        endingPanel1.SetActive(false);
+        endingPanel2.SetActive(false);
+        endingPanel3.SetActive(false);
+        miniGamePanel.SetActive(false);
+    }
+
+    public void OpenSplashPanel()
+    {
+        CloseAllPanels();
+        splashPanel.SetActive(true);
+    }
+
+    public void OpenArrowPanel()
+    {
+        CloseAllPanels();
+        arrowPanel.SetActive(true);
+    }
+
+    public void OpenLoginPanel()
+    {
+        CloseAllPanels();
+        loginPanel.SetActive(true);
     }
 
     public void OpenStartPanel()
@@ -23,21 +59,63 @@ public class UIButtonManager : MonoBehaviour
         startPanel.SetActive(true);
     }
 
-    public void OpenCameraPanel()
+    public void OpenExplainPanel()
     {
         CloseAllPanels();
-        cameraPanel.SetActive(true);
+        explainPanel.SetActive(true);
     }
 
-    public void OpenLocationPanel()
+    public void OpenMainPanel()
     {
         CloseAllPanels();
-        locationPanel.SetActive(true);
+        mainPanel.SetActive(true);
     }
 
-    public void OpenLoginPanel()
+    public void OpenChatPanel()
     {
         CloseAllPanels();
-        loginPanel.SetActive(true);
+        chatPanel.SetActive(true);
+    }
+
+    public void OpenMapPanel()
+    {
+        CloseAllPanels();
+        mapPanel.SetActive(true);
+    }
+
+    public void OpenQuestPanel()
+    {
+        CloseAllPanels();
+        questPanel.SetActive(true);
+    }
+
+    public void OpenSettingPanel()
+    {
+        CloseAllPanels();
+        settingPanel.SetActive(true);
+    }
+
+    public void OpenEndingPanel1()
+    {
+        CloseAllPanels();
+        endingPanel1.SetActive(true);
+    }
+
+    public void OpenEndingPanel2()
+    {
+        CloseAllPanels();
+        endingPanel2.SetActive(true);
+    }
+
+    public void OpenEndingPanel3()
+    {
+        CloseAllPanels();
+        endingPanel3.SetActive(true);
+    }
+
+    public void OpenMiniGamePanel()
+    {
+        CloseAllPanels();
+        miniGamePanel.SetActive(true);
     }
 }
