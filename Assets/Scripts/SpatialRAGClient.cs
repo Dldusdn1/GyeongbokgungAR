@@ -58,6 +58,17 @@ public class SpatialRAGClient : MonoBehaviour
     private IEnumerator SendSpatialQueryCoroutine()
     {
         isRequesting = true;
+
+        if (Input.location.status != LocationServiceStatus.Running)
+        {
+            Debug.LogError("[Spatial RAG] 사용자 단말의 현재 위치를 가져올 수 없습니다.");
+            isRequesting = false;
+            yield break;
+        }
+
+        LocationInfo currentLocation = Input.location.lastData;
+        double currentLatitude = currentLocation.latitude;
+        double currentLongitude = currentLocation.longitude;
         Debug.Log($"🚀 서버({serverUrl})에 테스트 요청을 전송합니다...");
 
         // 1. 이미지 인코딩 (에디터/모바일 기기 분기 처리)
@@ -66,8 +77,8 @@ public class SpatialRAGClient : MonoBehaviour
         // 2. 요청 Payload 데이터 구성 (소수점 6자리로 강제 반올림 처리)
         SpatialRequest payload = new SpatialRequest
         {
-            latitude = Math.Round(this.latitude, 6),
-            longitude = Math.Round(this.longitude, 6),
+            latitude = Math.Round(currentLatitude, 6),
+            longitude = Math.Round(currentLongitude, 6),
             accuracy_meters = this.accuracyMeters,
             query_text = this.queryText,
             session_id = this.currentSessionId,
