@@ -34,6 +34,15 @@ public sealed class ArCoreVpsLocalizer : VpsLocalizationProvider
 
     public override void StartLocalization()
     {
+#if UNITY_EDITOR
+        if (!forceDebugLocalization)
+        {
+            ChangeState(VpsLocalizationState.Scanning);
+            ChangeState(VpsLocalizationState.Failed);
+            return;
+        }
+#endif
+
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         if (forceDebugLocalization)
         {

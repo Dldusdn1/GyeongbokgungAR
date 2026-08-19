@@ -2369,6 +2369,7 @@ GameObject:
   - component: {fileID: 1875119459}
   - component: {fileID: 1875119458}
   - component: {fileID: 1875119460}
+  - component: {fileID: 1875119461}
   m_Layer: 0
   m_Name: ARCore Extensions
   m_TagString: Untagged
@@ -2383,7 +2384,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1875119457}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1b50ad3f5d9024549b0a549c5a03a084, type: 3}
   m_Name: 
@@ -2420,6 +2421,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 04013b89158ee479c9d622e942e3b60b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Google.XR.ARCoreExtensions::Google.XR.ARCoreExtensions.AREarthManager
+--- !u!114 &1875119461
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1875119457}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e357998d59474d4eb7e6fed9c02a54cf, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ARCoreExtensionsLifecycleGate
+  arCoreExtensions: {fileID: 1875119458}
 --- !u!1 &2116198337
 GameObject:
   m_ObjectHideFlags: 0
