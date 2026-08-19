@@ -801,7 +801,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b0ee27659bfbb994f9cff4315b018bb0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EncounterController
-  encounter: {fileID: 11400000, guid: ed060da75bae3054fa026569c0603833, type: 2}
+  encounter: {fileID: 0}
   contentParent: {fileID: 1728845094}
   useCameraRelativeTestPlacement: 1
   arCamera: {fileID: 836106981}
