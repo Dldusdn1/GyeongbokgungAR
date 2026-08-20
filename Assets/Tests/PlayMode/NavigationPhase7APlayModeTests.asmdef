@@ -1,0 +1,11 @@
+{
+  "name": "NavigationPhase7APlayModeTests",
+  "references": [
+    "Assembly-CSharp"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": []
+}

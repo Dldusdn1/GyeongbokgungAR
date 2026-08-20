@@ -14,6 +14,13 @@ public sealed class LocationServiceInitializer : MonoBehaviour
 
     private Coroutine initializationCoroutine;
 
+    public GpsLocationReadiness Readiness { get; private set; } =
+        GpsLocationReadiness.NotStarted;
+
+    public GpsLocationSample CurrentLocation { get; private set; }
+
+    public bool HasLocation => CurrentLocation.IsValid;
+
     private void Start()
     {
         initializationCoroutine = StartCoroutine(InitializeLocationService());
@@ -22,6 +29,7 @@ public sealed class LocationServiceInitializer : MonoBehaviour
     private IEnumerator InitializeLocationService()
     {
 #if UNITY_EDITOR
+        Readiness = GpsLocationReadiness.EditorUnavailable;
         Debug.Log(
             "[GPS] Real location service is only initialized on a device.",
             this
@@ -32,6 +40,7 @@ public sealed class LocationServiceInitializer : MonoBehaviour
 #if UNITY_ANDROID
         if (!Permission.HasUserAuthorizedPermission(Permission.FineLocation))
         {
+            Readiness = GpsLocationReadiness.RequestingPermission;
             Debug.Log("[GPS] Requesting precise location permission.", this);
             Permission.RequestUserPermission(Permission.FineLocation);
 
@@ -45,6 +54,7 @@ public sealed class LocationServiceInitializer : MonoBehaviour
 
             if (!Permission.HasUserAuthorizedPermission(Permission.FineLocation))
             {
+                Readiness = GpsLocationReadiness.PermissionDenied;
                 Debug.LogError(
                     "[GPS] Precise location permission was denied.",
                     this
@@ -56,12 +66,14 @@ public sealed class LocationServiceInitializer : MonoBehaviour
 
         if (!Input.location.isEnabledByUser)
         {
+            Readiness = GpsLocationReadiness.DisabledByUser;
             Debug.LogError("[GPS] Location services are disabled on the device.", this);
             yield break;
         }
 
         if (Input.location.status != LocationServiceStatus.Running)
         {
+            Readiness = GpsLocationReadiness.Initializing;
             Debug.Log("[GPS] Starting location service.", this);
             Input.location.Start(desiredAccuracyInMeters, updateDistanceInMeters);
         }
@@ -76,6 +88,7 @@ public sealed class LocationServiceInitializer : MonoBehaviour
 
         if (Input.location.status != LocationServiceStatus.Running)
         {
+            Readiness = GpsLocationReadiness.Failed;
             Debug.LogError(
                 $"[GPS] Location service failed to start. Status = {Input.location.status}",
                 this
@@ -84,23 +97,32 @@ public sealed class LocationServiceInitializer : MonoBehaviour
         }
 
         Debug.Log("[GPS] Location service is running.", this);
+        Readiness = GpsLocationReadiness.Running;
 
+        float nextLogTime = 0f;
         while (Input.location.status == LocationServiceStatus.Running)
         {
             LocationInfo location = Input.location.lastData;
-            Debug.Log(
-                "[GPS] Position update. " +
-                $"Latitude={location.latitude:F6}, " +
-                $"Longitude={location.longitude:F6}, " +
-                $"Altitude={location.altitude:F1}m, " +
-                $"HorizontalAccuracy={location.horizontalAccuracy:F1}m, " +
-                $"Timestamp={location.timestamp:F0}",
-                this
-            );
+            CurrentLocation = GpsLocationSample.FromLocationInfo(location);
 
-            yield return new WaitForSecondsRealtime(logIntervalSeconds);
+            if (Time.unscaledTime >= nextLogTime)
+            {
+                nextLogTime = Time.unscaledTime + logIntervalSeconds;
+                Debug.Log(
+                    "[GPS] Position update. " +
+                    $"Latitude={location.latitude:F6}, " +
+                    $"Longitude={location.longitude:F6}, " +
+                    $"Altitude={location.altitude:F1}m, " +
+                    $"HorizontalAccuracy={location.horizontalAccuracy:F1}m, " +
+                    $"Timestamp={location.timestamp:F0}",
+                    this
+                );
+            }
+
+            yield return null;
         }
 
+        Readiness = GpsLocationReadiness.Stopped;
         Debug.LogWarning(
             $"[GPS] Location service stopped. Status = {Input.location.status}",
             this
