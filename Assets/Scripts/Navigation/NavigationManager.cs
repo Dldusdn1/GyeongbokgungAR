@@ -66,9 +66,16 @@ public sealed class NavigationManager : MonoBehaviour
     public double DistanceToCurrentWaypointMeters => currentWaypointMetrics.DistanceMeters;
     public double BearingToCurrentWaypointDegrees => currentWaypointMetrics.InitialBearingDegrees;
     public bool HasHeading => GetCurrentHeading().IsValid;
+    public double HeadingDegrees => GetCurrentHeading().HeadingDegrees;
     public double TrueHeadingDegrees => GetCurrentHeading().TrueHeadingDegrees;
+    public double MagneticHeadingDegrees => GetCurrentHeading().MagneticHeadingDegrees;
     public float HeadingAccuracyDegrees => GetCurrentHeading().HeadingAccuracyDegrees;
     public double HeadingTimestamp => GetCurrentHeading().Timestamp;
+    public HeadingSource HeadingSource => GetCurrentHeading().Source;
+    public NativeRotationVectorHeadingSample NativeHeading =>
+        headingProvider != null ? headingProvider.NativeHeading : default;
+    public HeadingSample UnityCompassHeading =>
+        headingProvider != null ? headingProvider.UnityCompassHeading : default;
     public HeadingReadiness HeadingState =>
         headingProvider != null
             ? headingProvider.Readiness
@@ -207,8 +214,10 @@ public sealed class NavigationManager : MonoBehaviour
             $"Target={currentWaypointMetrics.IsAvailable}, " +
             $"distance={currentWaypointMetrics.DistanceMeters:F1}m, " +
             $"bearing={currentWaypointMetrics.InitialBearingDegrees:F1}°\n" +
-            $"Heading={heading.IsValid}, true={heading.TrueHeadingDegrees:F1}°, " +
-            $"accuracy={heading.HeadingAccuracyDegrees:F1}°\n" +
+            $"Heading={heading.IsValid}, active={heading.HeadingDegrees:F1}°, " +
+            $"true={heading.TrueHeadingDegrees:F1}°, " +
+            $"magnetic={heading.MagneticHeadingDegrees:F1}°, " +
+            $"source={heading.Source}, accuracy={heading.HeadingAccuracyDegrees:F1}°\n" +
             $"Relative={relativeTargetDirection.IsAvailable}, " +
             $"angle={relativeTargetDirection.AngleDegrees:F1}°\n" +
             $"Completed={session.IsCompleted}, " +
@@ -349,7 +358,7 @@ public sealed class NavigationManager : MonoBehaviour
         relativeTargetDirection = new NavigationRelativeDirection(
             true,
             NavigationAngleMath.SignedShortestDifferenceDegrees(
-                heading.TrueHeadingDegrees,
+                heading.HeadingDegrees,
                 currentWaypointMetrics.InitialBearingDegrees));
     }
 

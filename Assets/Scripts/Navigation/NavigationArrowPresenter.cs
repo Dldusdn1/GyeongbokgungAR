@@ -10,6 +10,9 @@ public sealed class NavigationArrowPresenter : MonoBehaviour
     [Tooltip("Existing arrow artwork. It must point up when its local Z rotation is 0 degrees.")]
     [SerializeField] private RectTransform arrowIndicator;
 
+    private bool hasReportedVisibility;
+    private bool lastReportedVisibility;
+
     private void Awake()
     {
         navigationManager ??= FindFirstObjectByType<NavigationManager>();
@@ -59,5 +62,33 @@ public sealed class NavigationArrowPresenter : MonoBehaviour
         {
             indicatorObject.SetActive(isVisible);
         }
+
+        if (hasReportedVisibility && lastReportedVisibility == isVisible)
+        {
+            return;
+        }
+
+        hasReportedVisibility = true;
+        lastReportedVisibility = isVisible;
+
+        string mode = navigationManager != null && navigationManager.IsNavigating
+            ? "Navigating"
+            : "NotNavigating";
+        string waypoint = navigationManager != null &&
+                          navigationManager.CurrentWaypoint != null
+            ? navigationManager.CurrentWaypoint.WaypointId
+            : "<none>";
+        string source = navigationManager != null
+            ? navigationManager.HeadingSource.ToString()
+            : "<none>";
+        string readiness = navigationManager != null
+            ? navigationManager.HeadingState.ToString()
+            : "<none>";
+
+        Debug.Log(
+            $"[NAVIGATION ARROW] Visible={isVisible}, mode={mode}, " +
+            $"waypoint={waypoint}, headingSource={source}, " +
+            $"headingReadiness={readiness}.",
+            this);
     }
 }

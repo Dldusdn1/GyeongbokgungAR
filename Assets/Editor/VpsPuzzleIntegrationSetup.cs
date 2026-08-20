@@ -496,68 +496,137 @@ public static class VpsPuzzleIntegrationSetup
         NavigationModeCoordinator coordinator =
             RequireComponent<NavigationModeCoordinator>(vpsRoot, ScenePath);
 
-        GameObject root = FindOrCreateUiObject(
+        GameObject safeAreaRoot = FindOrCreateUiObject(
             canvasObject.transform,
+            "NavigationTestSafeArea_TEST_ONLY");
+        RectTransform safeAreaRect = RequireComponent<RectTransform>(safeAreaRoot, ScenePath);
+        safeAreaRect.anchorMin = Vector2.zero;
+        safeAreaRect.anchorMax = Vector2.one;
+        safeAreaRect.offsetMin = Vector2.zero;
+        safeAreaRect.offsetMax = Vector2.zero;
+        GetOrAddComponent<NavigationTestSafeAreaFitter_TEST_ONLY>(safeAreaRoot);
+
+        Transform legacyRoot = canvasObject.transform.Find(
             "NavigationDeviceTestHarness_TEST_ONLY");
+        GameObject root = legacyRoot != null
+            ? legacyRoot.gameObject
+            : FindOrCreateUiObject(
+                safeAreaRoot.transform,
+                "NavigationDeviceTestHarness_TEST_ONLY");
+        root.transform.SetParent(safeAreaRoot.transform, false);
+
+        // Phase 7A.5 originally kept the arrow inside the panel. Move that
+        // existing object before resolving it so rerunning this setup does not
+        // leave a duplicate indicator behind.
+        Transform existingArrow = root.transform.Find("Arrow_TEST_ONLY");
+        if (existingArrow != null)
+        {
+            existingArrow.SetParent(safeAreaRoot.transform, false);
+        }
+
         RectTransform rootRect = RequireComponent<RectTransform>(root, ScenePath);
         rootRect.anchorMin = new Vector2(0f, 1f);
         rootRect.anchorMax = new Vector2(0f, 1f);
-        rootRect.pivot = new Vector2(0.5f, 0.5f);
-        rootRect.anchoredPosition = new Vector2(220f, -210f);
-        rootRect.sizeDelta = new Vector2(420f, 400f);
+        rootRect.pivot = new Vector2(0f, 1f);
+        rootRect.anchoredPosition = Vector2.zero;
+        rootRect.sizeDelta = new Vector2(620f, 1280f);
 
         Image background = GetOrAddComponent<Image>(root);
-        background.color = new Color(0f, 0f, 0f, 0.72f);
+        background.color = new Color(0.015f, 0.025f, 0.05f, 0.78f);
 
         NavigationDeviceTestHarness harness =
             GetOrAddComponent<NavigationDeviceTestHarness>(root);
         NavigationArrowPresenter arrowPresenter =
             GetOrAddComponent<NavigationArrowPresenter>(root);
 
-        TMP_Text diagnostics = CreateOrUpdateTestText(
+        GameObject diagnosticsViewport = FindOrCreateUiObject(
             root.transform,
+            "DiagnosticsViewport_TEST_ONLY");
+        RectTransform diagnosticsViewportRect =
+            RequireComponent<RectTransform>(diagnosticsViewport, ScenePath);
+        SetTopLeftLayout(
+            diagnosticsViewportRect,
+            new Vector2(20f, -22f),
+            new Vector2(580f, 880f));
+        Image diagnosticsViewportImage = GetOrAddComponent<Image>(diagnosticsViewport);
+        diagnosticsViewportImage.color = new Color(0f, 0f, 0f, 0.08f);
+        Mask diagnosticsMask = GetOrAddComponent<Mask>(diagnosticsViewport);
+        diagnosticsMask.showMaskGraphic = false;
+        ScrollRect diagnosticsScroll = GetOrAddComponent<ScrollRect>(diagnosticsViewport);
+        diagnosticsScroll.horizontal = false;
+        diagnosticsScroll.vertical = true;
+        diagnosticsScroll.movementType = ScrollRect.MovementType.Clamped;
+        diagnosticsScroll.scrollSensitivity = 36f;
+
+        Transform existingDiagnostics = root.transform.Find("DiagnosticsText_TEST_ONLY");
+        if (existingDiagnostics != null)
+        {
+            existingDiagnostics.SetParent(diagnosticsViewport.transform, false);
+        }
+
+        TMP_Text diagnostics = CreateOrUpdateTestText(
+            diagnosticsViewport.transform,
             "DiagnosticsText_TEST_ONLY",
-            new Vector2(-105f, 35f),
-            new Vector2(240f, 255f),
-            17f,
+            Vector2.zero,
+            new Vector2(560f, 880f),
+            24f,
             TextAlignmentOptions.TopLeft,
             "TEST ONLY COMPASS NAVIGATION");
+        diagnostics.rectTransform.anchorMin = new Vector2(0f, 1f);
+        diagnostics.rectTransform.anchorMax = new Vector2(1f, 1f);
+        diagnostics.rectTransform.pivot = new Vector2(0.5f, 1f);
+        diagnostics.rectTransform.anchoredPosition = Vector2.zero;
+        diagnostics.rectTransform.sizeDelta = new Vector2(-12f, 0f);
+        diagnostics.lineSpacing = 6f;
+        ContentSizeFitter diagnosticsSizeFitter =
+            GetOrAddComponent<ContentSizeFitter>(diagnostics.gameObject);
+        diagnosticsSizeFitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+        diagnosticsSizeFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        diagnosticsScroll.viewport = diagnosticsViewportRect;
+        diagnosticsScroll.content = diagnostics.rectTransform;
+
         TMP_Text status = CreateOrUpdateTestText(
             root.transform,
             "StatusText_TEST_ONLY",
-            new Vector2(0f, -115f),
-            new Vector2(390f, 42f),
-            18f,
-            TextAlignmentOptions.Center,
+            new Vector2(20f, -922f),
+            new Vector2(560f, 76f),
+            28f,
+            TextAlignmentOptions.MidlineLeft,
             "TEST: GPS 신호를 확인 중입니다.");
+        SetTopLeftLayout(status.rectTransform, new Vector2(20f, -922f), new Vector2(580f, 76f));
+
         TMP_Text arrow = CreateOrUpdateTestText(
-            root.transform,
+            safeAreaRoot.transform,
             "Arrow_TEST_ONLY",
-            new Vector2(145f, 90f),
-            new Vector2(90f, 90f),
-            64f,
+            Vector2.zero,
+            new Vector2(160f, 160f),
+            128f,
             TextAlignmentOptions.Center,
             "↑");
+        SetTopRightLayout(arrow.rectTransform, new Vector2(-28f, -24f), new Vector2(160f, 160f));
         arrow.color = Color.yellow;
 
         Button saveButton = CreateOrUpdateTestButton(
             root.transform,
             "SaveCurrentPositionButton_TEST_ONLY",
             "Save Current Position as TEST Destination",
-            new Vector2(-95f, -165f),
-            new Vector2(190f, 42f));
+            new Vector2(20f, -1010f),
+            new Vector2(580f, 68f));
+        SetTopLeftLayout(saveButton.GetComponent<RectTransform>(), new Vector2(20f, -1010f), new Vector2(580f, 68f));
         Button startButton = CreateOrUpdateTestButton(
             root.transform,
             "StartNavigationButton_TEST_ONLY",
             "Start Navigation to Saved Destination",
-            new Vector2(105f, -165f),
-            new Vector2(190f, 42f));
+            new Vector2(20f, -1088f),
+            new Vector2(580f, 68f));
+        SetTopLeftLayout(startButton.GetComponent<RectTransform>(), new Vector2(20f, -1088f), new Vector2(580f, 68f));
         Button cancelButton = CreateOrUpdateTestButton(
             root.transform,
             "CancelNavigationButton_TEST_ONLY",
             "Cancel Navigation",
-            new Vector2(0f, -215f),
-            new Vector2(190f, 36f));
+            new Vector2(20f, -1166f),
+            new Vector2(580f, 68f));
+        SetTopLeftLayout(cancelButton.GetComponent<RectTransform>(), new Vector2(20f, -1166f), new Vector2(580f, 68f));
 
         SerializedObject serializedHarness = new(harness);
         SetReference(serializedHarness, "navigationManager", navigationManager);
@@ -573,6 +642,35 @@ public static class VpsPuzzleIntegrationSetup
         SetReference(serializedArrowPresenter, "navigationManager", navigationManager);
         SetReference(serializedArrowPresenter, "arrowIndicator", arrow.rectTransform);
         serializedArrowPresenter.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    private static void SetTopLeftLayout(
+        RectTransform rect,
+        Vector2 anchoredPosition,
+        Vector2 size)
+    {
+        rect.anchorMin = new Vector2(0f, 1f);
+        rect.anchorMax = new Vector2(0f, 1f);
+        rect.pivot = new Vector2(0f, 1f);
+        rect.anchoredPosition = anchoredPosition;
+        rect.sizeDelta = size;
+    }
+
+    private static void SetTopRightLayout(
+        RectTransform rect,
+        Vector2 topRightMargin,
+        Vector2 size)
+    {
+        rect.anchorMin = new Vector2(1f, 1f);
+        rect.anchorMax = new Vector2(1f, 1f);
+        // Keep the arrow's geometric centre fixed while NavigationArrowPresenter
+        // rotates it. The previous top-right pivot made the glyph orbit around
+        // the screen corner instead of rotating in place.
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = new Vector2(
+            topRightMargin.x - (size.x * 0.5f),
+            topRightMargin.y - (size.y * 0.5f));
+        rect.sizeDelta = size;
     }
 
     private static GameObject FindOrCreateUiObject(Transform parent, string name)
@@ -640,7 +738,7 @@ public static class VpsPuzzleIntegrationSetup
             "Text_TMP_TEST_ONLY",
             Vector2.zero,
             size - new Vector2(12f, 4f),
-            13f,
+            24f,
             TextAlignmentOptions.Center,
             label);
         buttonText.raycastTarget = false;

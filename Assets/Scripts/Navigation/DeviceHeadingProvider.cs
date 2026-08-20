@@ -1,5 +1,8 @@
 using UnityEngine;
 
+// Owns heading source selection only. NavigationManager continues to own
+// bearing/relative-angle calculations, while AndroidRotationVectorHeadingBridge
+// keeps high-rate sensor callbacks outside Unity's GPS lifecycle.
 public sealed class DeviceHeadingProvider : MonoBehaviour
 {
 #if UNITY_EDITOR
@@ -8,12 +11,26 @@ public sealed class DeviceHeadingProvider : MonoBehaviour
     [SerializeField] private float testHeadingAccuracyDegrees = 5f;
 #endif
 
+    private LocationServiceInitializer locationService;
+    private double lastDeclinationLocationTimestamp = double.NaN;
+    private HeadingSource lastReportedSource = HeadingSource.None;
+    private bool nativeAvailabilityKnown;
+    private bool lastNativeAvailable;
+    private bool nativeReadyLogged;
+
     public HeadingReadiness Readiness { get; private set; } =
         HeadingReadiness.NotStarted;
 
     public HeadingSample CurrentHeading { get; private set; }
+    public NativeRotationVectorHeadingSample NativeHeading { get; private set; }
+    public HeadingSample UnityCompassHeading { get; private set; }
 
     public bool HasHeading => CurrentHeading.IsValid;
+
+    private void Awake()
+    {
+        locationService ??= FindFirstObjectByType<LocationServiceInitializer>();
+    }
 
     private void OnEnable()
     {
@@ -21,36 +38,64 @@ public sealed class DeviceHeadingProvider : MonoBehaviour
         SetReadiness(HeadingReadiness.EditorUnavailable);
 #else
         Input.compass.enabled = true;
+        AndroidRotationVectorHeadingBridge.Start();
         SetReadiness(HeadingReadiness.WaitingForData);
 #endif
     }
 
     private void Update()
     {
-#if !UNITY_EDITOR
-        float accuracy = Input.compass.headingAccuracy;
-        float trueHeading = Input.compass.trueHeading;
+#if UNITY_EDITOR
+        return;
+#else
+        UpdateNativeDeclinationFromLatestLocation();
+        NativeHeading = AndroidRotationVectorHeadingBridge.ReadLatest();
+        ReportNativeAvailabilityChange(NativeHeading.SensorAvailable);
 
-        if (accuracy < 0f || float.IsNaN(trueHeading) || float.IsInfinity(trueHeading))
+        if (NativeHeading.IsFresh)
         {
-            CurrentHeading = default;
-            SetReadiness(HeadingReadiness.Unreliable);
+            if (!nativeReadyLogged)
+            {
+                nativeReadyLogged = true;
+                Debug.Log("[HEADING] Native rotation vector ready.", this);
+            }
+
+            CurrentHeading = new HeadingSample(
+                NavigationAngleMath.NormalizeDegrees(NativeHeading.TrueHeadingDegrees),
+                NavigationAngleMath.NormalizeDegrees(NativeHeading.TrueHeadingDegrees),
+                NavigationAngleMath.NormalizeDegrees(NativeHeading.MagneticHeadingDegrees),
+                NativeHeading.SensorAccuracy,
+                Time.realtimeSinceStartupAsDouble,
+                HeadingSource.NATIVE_ROTATION_VECTOR);
+            ReportSourceChange(HeadingSource.NATIVE_ROTATION_VECTOR);
+            SetReadiness(HeadingReadiness.Running);
             return;
         }
 
-        CurrentHeading = new HeadingSample(
-            NavigationAngleMath.NormalizeDegrees(trueHeading),
-            accuracy,
-            Time.realtimeSinceStartupAsDouble);
-        SetReadiness(HeadingReadiness.Running);
+        UnityCompassHeading = ReadUnityCompassFallback();
+
+        if (UnityCompassHeading.IsValid)
+        {
+            CurrentHeading = UnityCompassHeading;
+            ReportSourceChange(HeadingSource.UNITY_COMPASS_FALLBACK);
+            SetReadiness(HeadingReadiness.Running);
+            return;
+        }
+
+        CurrentHeading = default;
+        ReportSourceChange(HeadingSource.None);
+        SetReadiness(HeadingReadiness.Unreliable);
 #endif
     }
 
     private void OnDisable()
     {
 #if !UNITY_EDITOR
+        AndroidRotationVectorHeadingBridge.Stop();
         Input.compass.enabled = false;
         CurrentHeading = default;
+        NativeHeading = default;
+        UnityCompassHeading = default;
         SetReadiness(HeadingReadiness.Stopped);
 #endif
     }
@@ -70,6 +115,7 @@ public sealed class DeviceHeadingProvider : MonoBehaviour
             NavigationAngleMath.NormalizeDegrees(testTrueHeadingDegrees),
             testHeadingAccuracyDegrees,
             Time.realtimeSinceStartupAsDouble);
+        ReportSourceChange(HeadingSource.EDITOR_TEST);
         SetReadiness(HeadingReadiness.Running);
         Debug.Log("[Navigation] TEST Editor heading injected.", this);
     }
@@ -78,9 +124,86 @@ public sealed class DeviceHeadingProvider : MonoBehaviour
     private void ClearEditorTestHeading()
     {
         CurrentHeading = default;
+        ReportSourceChange(HeadingSource.None);
         SetReadiness(HeadingReadiness.EditorUnavailable);
     }
 #endif
+
+    private void UpdateNativeDeclinationFromLatestLocation()
+    {
+        locationService ??= FindFirstObjectByType<LocationServiceInitializer>();
+
+        if (locationService == null)
+        {
+            return;
+        }
+
+        GpsLocationSample location = locationService.CurrentLocation;
+
+        if (!location.IsValid || location.Timestamp == lastDeclinationLocationTimestamp)
+        {
+            return;
+        }
+
+        lastDeclinationLocationTimestamp = location.Timestamp;
+        AndroidRotationVectorHeadingBridge.UpdateDeclination(location);
+    }
+
+    private HeadingSample ReadUnityCompassFallback()
+    {
+        float accuracy = Input.compass.headingAccuracy;
+        float trueHeading = Input.compass.trueHeading;
+        float magneticHeading = Input.compass.magneticHeading;
+        bool hasTrueHeading = IsFinite(trueHeading);
+        bool hasMagneticHeading = IsFinite(magneticHeading);
+
+        if (accuracy < 0f || (!hasMagneticHeading && !hasTrueHeading))
+        {
+            return default;
+        }
+
+        double activeHeading = hasTrueHeading ? trueHeading : magneticHeading;
+
+        return new HeadingSample(
+            NavigationAngleMath.NormalizeDegrees(activeHeading),
+            hasTrueHeading
+                ? NavigationAngleMath.NormalizeDegrees(trueHeading)
+                : double.NaN,
+            hasMagneticHeading
+                ? NavigationAngleMath.NormalizeDegrees(magneticHeading)
+                : double.NaN,
+            accuracy,
+            Time.realtimeSinceStartupAsDouble,
+            HeadingSource.UNITY_COMPASS_FALLBACK);
+    }
+
+    private void ReportNativeAvailabilityChange(bool available)
+    {
+        if (nativeAvailabilityKnown && lastNativeAvailable == available)
+        {
+            return;
+        }
+
+        nativeAvailabilityKnown = true;
+        lastNativeAvailable = available;
+        Debug.Log(
+            $"[HEADING STATE] Native rotation vector " +
+            (available ? "available." : "not available."),
+            this);
+    }
+
+    private void ReportSourceChange(HeadingSource source)
+    {
+        if (lastReportedSource == source)
+        {
+            return;
+        }
+
+        Debug.Log(
+            $"[HEADING SOURCE] {lastReportedSource} -> {source}",
+            this);
+        lastReportedSource = source;
+    }
 
     private void SetReadiness(HeadingReadiness readiness)
     {
@@ -89,7 +212,10 @@ public sealed class DeviceHeadingProvider : MonoBehaviour
             return;
         }
 
+        Debug.Log($"[HEADING STATE] {Readiness} -> {readiness}", this);
         Readiness = readiness;
-        Debug.Log($"[Navigation] Heading state -> {Readiness}", this);
     }
+
+    private static bool IsFinite(float value) =>
+        !float.IsNaN(value) && !float.IsInfinity(value);
 }

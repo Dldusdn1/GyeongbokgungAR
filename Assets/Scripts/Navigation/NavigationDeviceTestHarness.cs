@@ -156,21 +156,34 @@ public sealed class NavigationDeviceTestHarness : MonoBehaviour
         }
 
         string currentGps = navigationManager.HasLocation
-            ? $"Current GPS\n{navigationManager.CurrentLatitude:F6}, {navigationManager.CurrentLongitude:F6}\nAccuracy {navigationManager.HorizontalAccuracy:F1} m"
+            ? $"[CURRENT GPS]\nLatitude {navigationManager.CurrentLatitude:F6}\nLongitude {navigationManager.CurrentLongitude:F6}\nAccuracy {navigationManager.HorizontalAccuracy:F1} m\nTimestamp {navigationManager.LocationTimestamp:F0}"
             : "Current GPS\nUnavailable";
         string savedGps = savedDestination.IsValid
-            ? $"Saved TEST destination\n{savedDestination.Latitude:F6}, {savedDestination.Longitude:F6}\nCaptured accuracy {savedDestination.HorizontalAccuracy:F1} m\nTimestamp {savedDestination.Timestamp:F0}\nRadius {TestArrivalRadiusMeters:F0} m"
-            : "Saved TEST destination\nNot saved";
-        string navigation = navigationManager.CurrentWaypointMetrics.IsAvailable
-            ? $"Navigation\nDistance {NavigationHudPresenter.FormatDistance(navigationManager.DistanceToCurrentWaypointMeters)}\nBearing {navigationManager.BearingToCurrentWaypointDegrees:F1}°\nRelative {FormatRelativeDirection()}"
-            : "Navigation\nNo active target";
-        string heading = navigationManager.HasHeading
-            ? $"Heading\nTrue {navigationManager.TrueHeadingDegrees:F1}°\nAccuracy {navigationManager.HeadingAccuracyDegrees:F1}°"
-            : "Heading\nUnavailable";
+            ? $"[DESTINATION]\nSaved {savedDestination.Latitude:F6}, {savedDestination.Longitude:F6}\nCaptured accuracy {savedDestination.HorizontalAccuracy:F1} m\nRadius {TestArrivalRadiusMeters:F0} m\n{BuildNavigationDiagnostics()}"
+            : "[DESTINATION]\nNot saved\nNo active target";
+        NativeRotationVectorHeadingSample native = navigationManager.NativeHeading;
+        HeadingSample unityCompass = navigationManager.UnityCompassHeading;
+        string finalHeading = navigationManager.HasHeading
+            ? FormatDegrees(navigationManager.HeadingDegrees)
+            : "Unavailable";
+        string heading =
+            $"[COMPASS / NATIVE]\nNative available {native.SensorAvailable}\nNative magnetic {FormatDegrees(native.MagneticHeadingDegrees)}\nDeclination {FormatDegrees(native.DeclinationDegrees)}\nNative true {FormatDegrees(native.TrueHeadingDegrees)}\nNative accuracy {native.SensorAccuracy}\nNative age {native.LastUpdateAgeMilliseconds} ms\nUnity magnetic {FormatDegrees(unityCompass.MagneticHeadingDegrees)}\nUnity true {FormatDegrees(unityCompass.TrueHeadingDegrees)}\nFinal heading {finalHeading}\nSource {navigationManager.HeadingSource}\nReadiness {navigationManager.HeadingState}\nRelative {FormatRelativeDirection()}";
         string mode = coordinator != null ? coordinator.Mode.ToString() : "Coordinator unavailable";
 
-        return $"TEST ONLY COMPASS NAVIGATION\n\n{currentGps}\n\n{savedGps}\n\n{navigation}\n\n{heading}\n\nMode: {mode}";
+        return $"TEST ONLY COMPASS NAVIGATION\n\n{currentGps}\n\n{savedGps}\n\n{heading}\n\n[NAVIGATION]\nMode {mode}";
     }
+
+    private string BuildNavigationDiagnostics()
+    {
+        return navigationManager.CurrentWaypointMetrics.IsAvailable
+            ? $"Distance {NavigationHudPresenter.FormatDistance(navigationManager.DistanceToCurrentWaypointMeters)}\nTarget bearing {navigationManager.BearingToCurrentWaypointDegrees:F1}°"
+            : "No active target";
+    }
+
+    private static string FormatDegrees(double degrees) =>
+        double.IsNaN(degrees) || double.IsInfinity(degrees)
+            ? "Unavailable"
+            : $"{degrees:F1}°";
 
     private string FormatRelativeDirection()
     {
