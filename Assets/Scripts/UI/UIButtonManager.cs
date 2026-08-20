@@ -5,6 +5,8 @@ public class UIButtonManager : MonoBehaviour
     public GameObject splashPanel;
     public GameObject arrowPanel;
     public GameObject loginPanel;
+    public GameObject signupPanel;
+    public GameObject nicknamePanel;
     public GameObject startPanel;
     public GameObject explainPanel;
     public GameObject mainPanel;
@@ -25,6 +27,8 @@ public class UIButtonManager : MonoBehaviour
         splashPanel.SetActive(false);
         arrowPanel.SetActive(false);
         loginPanel.SetActive(false);
+        signupPanel.SetActive(false);
+        nicknamePanel.SetActive(false);
         startPanel.SetActive(false);
         explainPanel.SetActive(false);
         mainPanel.SetActive(false);
@@ -57,6 +61,18 @@ public class UIButtonManager : MonoBehaviour
     {
         CloseAllPanels();
         loginPanel.SetActive(true);
+    }
+
+    public void OpenSignUPPanel()
+    {
+        CloseAllPanels();
+        signupPanel.SetActive(true);
+    }
+
+    public void OpenNickNamePanel()
+    {
+        CloseAllPanels();
+        nicknamePanel.SetActive(true);
     }
 
     public void OpenStartPanel()

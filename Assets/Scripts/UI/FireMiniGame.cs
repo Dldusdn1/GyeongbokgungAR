@@ -20,8 +20,10 @@ public class FireMiniGame : MonoBehaviour
     private float remainingTime;
     private bool isCompleted = false;
 
-    void Start()
+    private void OnEnable()
     {
+        isCompleted = false;
+
         progressSlider.minValue = 0f;
         progressSlider.maxValue = 100f;
         progressSlider.value = 0f;
