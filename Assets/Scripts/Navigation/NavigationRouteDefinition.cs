@@ -28,4 +28,9 @@ public sealed class NavigationRouteDefinition : ScriptableObject
     {
         return startPlaceId == fromPlaceId && destinationPlaceId == toPlaceId;
     }
+
+    public NavigationTarget ToNavigationTarget()
+    {
+        return new NavigationTarget(destinationPlaceId, waypoints);
+    }
 }

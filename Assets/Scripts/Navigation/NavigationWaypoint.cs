@@ -15,4 +15,18 @@ public sealed class NavigationWaypoint
     public double Latitude => latitude;
     public double Longitude => longitude;
     public float ArrivalRadiusMeters => Mathf.Max(1f, arrivalRadiusMeters);
+
+    public NavigationWaypoint(
+        string waypointId,
+        string displayName,
+        double latitude,
+        double longitude,
+        float arrivalRadiusMeters)
+    {
+        this.waypointId = waypointId;
+        this.displayName = displayName;
+        this.latitude = latitude;
+        this.longitude = longitude;
+        this.arrivalRadiusMeters = arrivalRadiusMeters;
+    }
 }

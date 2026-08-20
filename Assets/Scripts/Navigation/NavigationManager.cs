@@ -35,8 +35,19 @@ public sealed class NavigationManager : MonoBehaviour
     public bool IsNavigating => session.IsActive;
     public bool NavigationCompleted => session.IsCompleted;
     public string DestinationPlaceId => session.DestinationPlaceId;
+    public string DestinationDisplayName
+    {
+        get
+        {
+            IntegrationPlaceDefinition place = FindPlace(session.DestinationPlaceId);
+            return place != null && !string.IsNullOrWhiteSpace(place.DisplayName)
+                ? place.DisplayName
+                : session.DestinationPlaceId;
+        }
+    }
     public string SelectedDestinationPlaceId => session.DestinationPlaceId;
     public NavigationRouteDefinition ActiveRoute => session.ActiveRoute;
+    public NavigationTarget ActiveTarget => session.ActiveTarget;
     public NavigationWaypoint CurrentWaypoint => session.CurrentWaypoint;
     public int CurrentWaypointIndex => session.CurrentWaypointIndex;
     public bool HasLocation => GetCurrentLocation().IsValid;
@@ -128,7 +139,36 @@ public sealed class NavigationManager : MonoBehaviour
             return false;
         }
 
-        session.Begin(destinationPlaceId, route);
+        return StartNavigation(route.ToNavigationTarget(), route);
+    }
+
+    // Core start path. It accepts source-agnostic waypoints, so direct compass
+    // destinations and future map routes do not depend on RouteCatalog.
+    public bool StartNavigation(NavigationTarget target)
+    {
+        return StartNavigation(target, null);
+    }
+
+    private bool StartNavigation(
+        NavigationTarget target,
+        NavigationRouteDefinition sourceRoute)
+    {
+        if (target == null || !target.IsValid)
+        {
+            Debug.LogWarning("[NavigationManager] Navigation target is invalid.", this);
+            return false;
+        }
+
+        for (int i = 0; i < target.Waypoints.Count; i++)
+        {
+            if (target.Waypoints[i] == null)
+            {
+                Debug.LogWarning("[NavigationManager] Navigation target contains a null waypoint.", this);
+                return false;
+            }
+        }
+
+        session.Begin(target, sourceRoute);
         RecalculateCurrentWaypointMetrics();
         RecalculateGpsArrivalReadiness();
         RecalculateRelativeTargetDirection();
@@ -315,6 +355,11 @@ public sealed class NavigationManager : MonoBehaviour
 
     private IntegrationPlaceDefinition FindPlace(string placeId)
     {
+        if (placeCatalog == null || string.IsNullOrWhiteSpace(placeId))
+        {
+            return null;
+        }
+
         IReadOnlyList<IntegrationPlaceDefinition> places = placeCatalog.Places;
 
         if (places == null)

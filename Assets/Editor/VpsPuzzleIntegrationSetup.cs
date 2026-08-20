@@ -93,6 +93,66 @@ public static class VpsPuzzleIntegrationSetup
         Debug.Log("[VPS Integration Setup] Assets and copied scene configured successfully.");
     }
 
+    [MenuItem("Tools/Navigation/Configure Compass Phase 7A")]
+    public static void ConfigureCompassNavigationPhase7A()
+    {
+        Scene scene = SceneManager.GetSceneByPath(ScenePath);
+        bool sceneWasAlreadyLoaded = scene.IsValid() && scene.isLoaded;
+
+        if (sceneWasAlreadyLoaded && scene.isDirty)
+        {
+            throw new InvalidOperationException(
+                "The integration scene has unsaved changes. Save or close it before configuring navigation.");
+        }
+
+        if (!sceneWasAlreadyLoaded)
+        {
+            scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
+        }
+
+        ConfigureCompassNavigationPhase7A(scene);
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene, ScenePath);
+
+        if (!sceneWasAlreadyLoaded)
+        {
+            EditorSceneManager.CloseScene(scene, true);
+        }
+
+        Debug.Log("[Navigation Phase 7A] Runtime components configured. " +
+                  "TEST/PLACEHOLDER HUD text and arrow references require Inspector wiring.");
+    }
+
+    [MenuItem("Tools/Navigation/Configure Compass Phase 7A.5 TEST Harness")]
+    public static void ConfigureCompassNavigationPhase7Point5TestHarness()
+    {
+        Scene scene = SceneManager.GetSceneByPath(ScenePath);
+        bool sceneWasAlreadyLoaded = scene.IsValid() && scene.isLoaded;
+
+        if (sceneWasAlreadyLoaded && scene.isDirty)
+        {
+            throw new InvalidOperationException(
+                "The integration scene has unsaved changes. Save or close it before configuring the test harness.");
+        }
+
+        if (!sceneWasAlreadyLoaded)
+        {
+            scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
+        }
+
+        ConfigureCompassNavigationPhase7A(scene);
+        ConfigureCompassNavigationPhase7Point5TestHarness(scene);
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene, ScenePath);
+
+        if (!sceneWasAlreadyLoaded)
+        {
+            EditorSceneManager.CloseScene(scene, true);
+        }
+
+        Debug.Log("[Navigation Phase 7A.5] TEST_ONLY Android compass harness configured.");
+    }
+
     private static GameObject BuildGeunjeongjeonWrapper()
     {
         const string path = EncounterFolder + "/GeunjeongjeonEncounterWrapper.prefab";
@@ -378,6 +438,215 @@ public static class VpsPuzzleIntegrationSetup
         }
     }
 
+    private static void ConfigureCompassNavigationPhase7A(Scene scene)
+    {
+        GameObject vpsRoot = FindSceneObject(scene, "VpsTest");
+        GameObject canvasObject = FindSceneObject(scene, "Canvas");
+        PlaceCatalog catalog = AssetDatabase.LoadAssetAtPath<PlaceCatalog>(CatalogPath);
+
+        DeviceHeadingProvider headingProvider =
+            GetOrAddComponent<DeviceHeadingProvider>(vpsRoot);
+        NavigationManager navigationManager =
+            GetOrAddComponent<NavigationManager>(vpsRoot);
+        NavigationModeCoordinator coordinator =
+            GetOrAddComponent<NavigationModeCoordinator>(vpsRoot);
+
+        Transform presentationTransform = canvasObject.transform.Find(
+            "NavigationPresentation_TEST_PLACEHOLDER");
+        GameObject presentationRoot;
+
+        if (presentationTransform == null)
+        {
+            presentationRoot = new GameObject(
+                "NavigationPresentation_TEST_PLACEHOLDER",
+                typeof(RectTransform));
+            presentationRoot.transform.SetParent(canvasObject.transform, false);
+            presentationRoot.SetActive(false);
+        }
+        else
+        {
+            presentationRoot = presentationTransform.gameObject;
+        }
+
+        NavigationHudPresenter hud =
+            GetOrAddComponent<NavigationHudPresenter>(presentationRoot);
+
+        SerializedObject serializedNavigationManager = new(navigationManager);
+        SetReference(serializedNavigationManager, "placeCatalog", catalog);
+        SetReference(serializedNavigationManager, "headingProvider", headingProvider);
+        serializedNavigationManager.ApplyModifiedPropertiesWithoutUndo();
+
+        SerializedObject serializedCoordinator = new(coordinator);
+        SetReference(serializedCoordinator, "navigationManager", navigationManager);
+        SetReference(serializedCoordinator, "navigationPresentationRoot", presentationRoot);
+        serializedCoordinator.ApplyModifiedPropertiesWithoutUndo();
+
+        SerializedObject serializedHud = new(hud);
+        SetReference(serializedHud, "navigationManager", navigationManager);
+        SetReference(serializedHud, "coordinator", coordinator);
+        serializedHud.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    private static void ConfigureCompassNavigationPhase7Point5TestHarness(Scene scene)
+    {
+        GameObject vpsRoot = FindSceneObject(scene, "VpsTest");
+        GameObject canvasObject = FindSceneObject(scene, "Canvas");
+        NavigationManager navigationManager =
+            RequireComponent<NavigationManager>(vpsRoot, ScenePath);
+        NavigationModeCoordinator coordinator =
+            RequireComponent<NavigationModeCoordinator>(vpsRoot, ScenePath);
+
+        GameObject root = FindOrCreateUiObject(
+            canvasObject.transform,
+            "NavigationDeviceTestHarness_TEST_ONLY");
+        RectTransform rootRect = RequireComponent<RectTransform>(root, ScenePath);
+        rootRect.anchorMin = new Vector2(0f, 1f);
+        rootRect.anchorMax = new Vector2(0f, 1f);
+        rootRect.pivot = new Vector2(0.5f, 0.5f);
+        rootRect.anchoredPosition = new Vector2(220f, -210f);
+        rootRect.sizeDelta = new Vector2(420f, 400f);
+
+        Image background = GetOrAddComponent<Image>(root);
+        background.color = new Color(0f, 0f, 0f, 0.72f);
+
+        NavigationDeviceTestHarness harness =
+            GetOrAddComponent<NavigationDeviceTestHarness>(root);
+        NavigationArrowPresenter arrowPresenter =
+            GetOrAddComponent<NavigationArrowPresenter>(root);
+
+        TMP_Text diagnostics = CreateOrUpdateTestText(
+            root.transform,
+            "DiagnosticsText_TEST_ONLY",
+            new Vector2(-105f, 35f),
+            new Vector2(240f, 255f),
+            17f,
+            TextAlignmentOptions.TopLeft,
+            "TEST ONLY COMPASS NAVIGATION");
+        TMP_Text status = CreateOrUpdateTestText(
+            root.transform,
+            "StatusText_TEST_ONLY",
+            new Vector2(0f, -115f),
+            new Vector2(390f, 42f),
+            18f,
+            TextAlignmentOptions.Center,
+            "TEST: GPS 신호를 확인 중입니다.");
+        TMP_Text arrow = CreateOrUpdateTestText(
+            root.transform,
+            "Arrow_TEST_ONLY",
+            new Vector2(145f, 90f),
+            new Vector2(90f, 90f),
+            64f,
+            TextAlignmentOptions.Center,
+            "↑");
+        arrow.color = Color.yellow;
+
+        Button saveButton = CreateOrUpdateTestButton(
+            root.transform,
+            "SaveCurrentPositionButton_TEST_ONLY",
+            "Save Current Position as TEST Destination",
+            new Vector2(-95f, -165f),
+            new Vector2(190f, 42f));
+        Button startButton = CreateOrUpdateTestButton(
+            root.transform,
+            "StartNavigationButton_TEST_ONLY",
+            "Start Navigation to Saved Destination",
+            new Vector2(105f, -165f),
+            new Vector2(190f, 42f));
+        Button cancelButton = CreateOrUpdateTestButton(
+            root.transform,
+            "CancelNavigationButton_TEST_ONLY",
+            "Cancel Navigation",
+            new Vector2(0f, -215f),
+            new Vector2(190f, 36f));
+
+        SerializedObject serializedHarness = new(harness);
+        SetReference(serializedHarness, "navigationManager", navigationManager);
+        SetReference(serializedHarness, "coordinator", coordinator);
+        SetReference(serializedHarness, "diagnosticsText", diagnostics);
+        SetReference(serializedHarness, "statusText", status);
+        SetReference(serializedHarness, "saveCurrentPositionButton", saveButton);
+        SetReference(serializedHarness, "startNavigationButton", startButton);
+        SetReference(serializedHarness, "cancelNavigationButton", cancelButton);
+        serializedHarness.ApplyModifiedPropertiesWithoutUndo();
+
+        SerializedObject serializedArrowPresenter = new(arrowPresenter);
+        SetReference(serializedArrowPresenter, "navigationManager", navigationManager);
+        SetReference(serializedArrowPresenter, "arrowIndicator", arrow.rectTransform);
+        serializedArrowPresenter.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    private static GameObject FindOrCreateUiObject(Transform parent, string name)
+    {
+        Transform existing = parent.Find(name);
+        if (existing != null)
+        {
+            return existing.gameObject;
+        }
+
+        GameObject gameObject = new(name, typeof(RectTransform));
+        gameObject.transform.SetParent(parent, false);
+        return gameObject;
+    }
+
+    private static TMP_Text CreateOrUpdateTestText(
+        Transform parent,
+        string name,
+        Vector2 anchoredPosition,
+        Vector2 size,
+        float fontSize,
+        TextAlignmentOptions alignment,
+        string text)
+    {
+        GameObject gameObject = FindOrCreateUiObject(parent, name);
+        RectTransform rect = RequireComponent<RectTransform>(gameObject, ScenePath);
+        rect.anchorMin = new Vector2(0.5f, 0.5f);
+        rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = anchoredPosition;
+        rect.sizeDelta = size;
+
+        TextMeshProUGUI tmp = GetOrAddComponent<TextMeshProUGUI>(gameObject);
+        tmp.font = TMP_Settings.defaultFontAsset;
+        tmp.fontSize = fontSize;
+        tmp.alignment = alignment;
+        tmp.enableWordWrapping = true;
+        tmp.color = Color.white;
+        tmp.text = text;
+        return tmp;
+    }
+
+    private static Button CreateOrUpdateTestButton(
+        Transform parent,
+        string name,
+        string label,
+        Vector2 anchoredPosition,
+        Vector2 size)
+    {
+        GameObject gameObject = FindOrCreateUiObject(parent, name);
+        RectTransform rect = RequireComponent<RectTransform>(gameObject, ScenePath);
+        rect.anchorMin = new Vector2(0.5f, 0.5f);
+        rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = anchoredPosition;
+        rect.sizeDelta = size;
+
+        Image image = GetOrAddComponent<Image>(gameObject);
+        image.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
+        image.type = Image.Type.Sliced;
+        image.color = new Color(0.18f, 0.42f, 0.7f, 0.95f);
+        Button button = GetOrAddComponent<Button>(gameObject);
+        button.targetGraphic = image;
+
+        TMP_Text buttonText = CreateOrUpdateTestText(
+            gameObject.transform,
+            "Text_TMP_TEST_ONLY",
+            Vector2.zero,
+            size - new Vector2(12f, 4f),
+            13f,
+            TextAlignmentOptions.Center,
+            label);
+        buttonText.raycastTarget = false;
+        return button;
+    }
+
     private static GameObject InstantiateNestedPrefab(string path, Transform parent)
     {
         GameObject asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
@@ -440,6 +709,12 @@ public static class VpsPuzzleIntegrationSetup
         }
 
         return component;
+    }
+
+    private static T GetOrAddComponent<T>(GameObject gameObject) where T : Component
+    {
+        T component = gameObject.GetComponent<T>();
+        return component != null ? component : gameObject.AddComponent<T>();
     }
 
     private static T RequireComponentInChildren<T>(GameObject gameObject, string context)
