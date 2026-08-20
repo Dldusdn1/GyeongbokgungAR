@@ -1,18 +1,23 @@
 using UnityEngine;
 using UnityEngine.UI;
-using System.Collections;
+using TMPro;
 
 public class FireMiniGame : MonoBehaviour
 {
+    [Header("Progress")]
     public Slider progressSlider;
 
     public float tapIncrease = 10f;
     public float decreaseSpeed = 8f;
 
+    [Header("Timer")]
+    public float timeLimit = 10f;
+    public TMP_Text timerText;
+
+    [Header("UI")]
     public UIButtonManager uiButtonManager;
 
-    public GameObject successText;
-
+    private float remainingTime;
     private bool isCompleted = false;
 
     void Start()
@@ -21,7 +26,8 @@ public class FireMiniGame : MonoBehaviour
         progressSlider.maxValue = 100f;
         progressSlider.value = 0f;
 
-        successText.SetActive(false);
+        remainingTime = timeLimit;
+        UpdateTimerText();
     }
 
     void Update()
@@ -29,6 +35,15 @@ public class FireMiniGame : MonoBehaviour
         if (isCompleted)
             return;
 
+        // 시간 감소
+        remainingTime -= Time.deltaTime;
+
+        if (remainingTime < 0f)
+            remainingTime = 0f;
+
+        UpdateTimerText();
+
+        // 진행률 자동 감소
         progressSlider.value -= decreaseSpeed * Time.deltaTime;
 
         progressSlider.value = Mathf.Clamp(
@@ -36,6 +51,12 @@ public class FireMiniGame : MonoBehaviour
             0f,
             100f
         );
+
+        // 10초가 끝나면 결과 판정
+        if (remainingTime <= 0f)
+        {
+            FinishGame();
+        }
     }
 
     public void TapWater()
@@ -45,24 +66,50 @@ public class FireMiniGame : MonoBehaviour
 
         progressSlider.value += tapIncrease;
 
+        progressSlider.value = Mathf.Clamp(
+            progressSlider.value,
+            0f,
+            100f
+        );
+
+        // 100% 달성하면 즉시 엔딩 1
         if (progressSlider.value >= 100f)
         {
-            progressSlider.value = 100f;
-            StartCoroutine(CompleteGame());
+            FinishGame();
         }
     }
 
-    private IEnumerator CompleteGame()
+    private void UpdateTimerText()
     {
+        if (timerText != null)
+        {
+            timerText.text = Mathf.CeilToInt(remainingTime).ToString();
+        }
+    }
+
+    private void FinishGame()
+    {
+        if (isCompleted)
+            return;
+
         isCompleted = true;
 
-        // SUCCESS! 표시
-        successText.SetActive(true);
+        float finalProgress = progressSlider.value;
 
-        // 2초 기다리기
-        yield return new WaitForSeconds(2f);
-
-        // 엔딩 화면으로 이동
-        uiButtonManager.OpenEndingPanel1();
+        // 100% 성공
+        if (finalProgress >= 100f)
+        {
+            uiButtonManager.OpenEndingPanel1();
+        }
+        // 50% 이상
+        else if (finalProgress >= 50f)
+        {
+            uiButtonManager.OpenEndingPanel2();
+        }
+        // 50% 미만
+        else
+        {
+            uiButtonManager.OpenEndingPanel3();
+        }
     }
 }
