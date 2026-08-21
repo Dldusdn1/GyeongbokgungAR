@@ -32,10 +32,15 @@ public sealed class DestinationDistanceManager : MonoBehaviour
     {
         if (text == null) return;
         IntegrationPlaceDefinition place = FindPlace(placeId);
-        text.text = !location.IsValid || place == null
-            ? "---"
-            : $"{Mathf.RoundToInt((float)NavigationGeoMath.HaversineDistanceMeters(
-                location.Latitude, location.Longitude, place.Latitude, place.Longitude))} m";
+        if (!location.IsValid || place == null)
+        {
+            text.text = "---";
+            return;
+        }
+
+        int distanceMeters = Mathf.RoundToInt((float)NavigationGeoMath.HaversineDistanceMeters(
+            location.Latitude, location.Longitude, place.Latitude, place.Longitude));
+        text.text = $"{distanceMeters} m";
     }
 
     private IntegrationPlaceDefinition FindPlace(string placeId)
