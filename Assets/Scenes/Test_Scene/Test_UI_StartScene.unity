@@ -45805,15 +45805,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f4943ccfc09cc44499aa5972bcf53f95, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DestinationDistanceManager
+  placeCatalog: {fileID: 11400000, guid: e61d464f5ec413c40991dde543014a13, type: 2}
+  locationService: {fileID: 1067377175}
   geunjeongjeonDistanceText: {fileID: 1130242015}
   sajeongjeonDistanceText: {fileID: 1544393194}
   gyeonghoeruDistanceText: {fileID: 2055600189}
-  geunjeongjeonLatitude: 37.5786875
-  geunjeongjeonLongitude: 126.9770469
-  sajeongjeonLatitude: 37.5791375
-  sajeongjeonLongitude: 126.9770469
-  gyeonghoeruLatitude: 37.5797125
-  gyeonghoeruLongitude: 126.9759844
 --- !u!4 &2116490598
 Transform:
   m_ObjectHideFlags: 0

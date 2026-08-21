@@ -33,6 +33,7 @@ public sealed class NavigationManager : MonoBehaviour
         GpsArrivalReadiness.LocationUnavailable;
 
     public bool IsNavigating => session.IsActive;
+    public PlaceCatalog PlaceCatalog => placeCatalog;
     public bool NavigationCompleted => session.IsCompleted;
     public string DestinationPlaceId => session.DestinationPlaceId;
     public string DestinationDisplayName
