@@ -16,10 +16,10 @@ public class SpatialRAGClient : MonoBehaviour
 
     [Header("Test Payload Settings")]
     [Tooltip("위도 (소수점 6자리까지 자동 반올림되어 전송됩니다)")]
-    public double latitude = 37.579170;
+    public double latitude = 0;
     
     [Tooltip("경도 (소수점 6자리까지 자동 반올림되어 전송됩니다)")]
-    public double longitude = 126.976940;
+    public double longitude = 0;
     
     public float accuracyMeters = 12.5f;
     public string queryText = "이 건물은 뭐야? 어떤 이야기가 숨겨져 있어?";
@@ -80,8 +80,8 @@ public class SpatialRAGClient : MonoBehaviour
         if (Input.location.status != LocationServiceStatus.Running)
         {
             Debug.LogError("[Spatial RAG] 사용자 단말의 현재 위치를 가져올 수 없습니다.");
-            isRequesting = false;
-            yield break;
+            //isRequesting = false;
+            //yield break;
         }
 
         LocationInfo currentLocation = Input.location.lastData;

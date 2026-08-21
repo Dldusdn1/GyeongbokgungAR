@@ -1,14 +1,15 @@
 {
   "dependencies": {
     "com.google.ar.core.arfoundation.extensions": {
-      "version": "file:com.google.ar.core.arfoundation.extensions",
+      "version": "https://github.com/google-ar/arcore-unity-extensions.git#arf6",
       "depth": 0,
-      "source": "embedded",
+      "source": "git",
       "dependencies": {
         "com.unity.xr.arfoundation": "4.1.5",
         "com.unity.xr.arcore": "4.1.5",
         "com.unity.xr.arkit": "4.1.5"
-      }
+      },
+      "hash": "d5510e570b0ccbb3208221f9f1a49ca0c1069c21"
     },
     "com.unity.addressables": {
       "version": "2.9.1",
