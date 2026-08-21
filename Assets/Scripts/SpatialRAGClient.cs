@@ -33,6 +33,10 @@ public class SpatialRAGClient : MonoBehaviour
 
     private string currentSessionId;
     private bool isRequesting = false; // 중복 클릭 방지용 플래그
+    
+    //유민
+    public System.Action<string> onAnswerReceived;
+    //
 
     void Start()
     {
@@ -54,6 +58,20 @@ public class SpatialRAGClient : MonoBehaviour
         // 버튼을 누르면 코루틴 시작
         StartCoroutine(SendSpatialQueryCoroutine());
     }
+
+    //유민
+    public void SendQuery(string message)
+    {
+        if (isRequesting)
+        {
+            Debug.LogWarning("현재 서버와 통신 중입니다.");
+            return;
+        }
+
+        queryText = message;
+        StartCoroutine(SendSpatialQueryCoroutine());
+    }
+    //
 
     private IEnumerator SendSpatialQueryCoroutine()
     {
@@ -126,6 +144,9 @@ public class SpatialRAGClient : MonoBehaviour
                     Debug.Log("--------------------------------------------------");
                     Debug.Log($"🎯 확정된 대상: {result.target.display_name} (신뢰도: {result.target.confidence})");
                     Debug.Log($"🗣️ 서버의 답변: {result.answer}");
+                    //유민
+                    onAnswerReceived?.Invoke(result.answer);
+                    //
                 }
                 catch (Exception e)
                 {

@@ -5,16 +5,14 @@ using UnityEngine.Localization.Settings;
 
 public class LanguageSelector : MonoBehaviour
 {
-    public TMP_Dropdown languageDropdown;
+    // 여러 패널에 있는 언어 드롭다운들
+    public TMP_Dropdown[] languageDropdowns;
 
     public void ChangeLanguage(int index)
     {
-        // 이벤트에서 받은 값 말고 Dropdown의 실제 현재 값을 다시 읽음
-        int currentIndex = languageDropdown.value;
-
         Locale locale;
 
-        if (currentIndex == 0)
+        if (index == 0)
         {
             locale = LocalizationSettings.AvailableLocales
                 .GetLocale(new LocaleIdentifier("ko-KR"));
@@ -29,7 +27,15 @@ public class LanguageSelector : MonoBehaviour
         {
             LocalizationSettings.SelectedLocale = locale;
 
-            Debug.Log("Dropdown 값: " + currentIndex);
+            // 모든 드롭다운 값을 똑같이 맞춤
+            foreach (TMP_Dropdown dropdown in languageDropdowns)
+            {
+                if (dropdown != null)
+                {
+                    dropdown.SetValueWithoutNotify(index);
+                }
+            }
+
             Debug.Log("현재 언어 변경됨: " + locale.LocaleName);
         }
     }

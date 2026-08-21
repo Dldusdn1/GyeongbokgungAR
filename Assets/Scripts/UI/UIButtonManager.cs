@@ -5,6 +5,8 @@ public class UIButtonManager : MonoBehaviour
     public GameObject splashPanel;
     public GameObject arrowPanel;
     public GameObject loginPanel;
+    public GameObject signupPanel;
+    public GameObject nicknamePanel;
     public GameObject startPanel;
     public GameObject explainPanel;
     public GameObject mainPanel;
@@ -12,6 +14,9 @@ public class UIButtonManager : MonoBehaviour
     public GameObject mapPanel;
     public GameObject questPanel;
     public GameObject settingPanel;
+    public GameObject setting0Panel;
+    public GameObject setting1Panel;
+    public GameObject setting2Panel;
     public GameObject endingPanel1;
     public GameObject endingPanel2;
     public GameObject endingPanel3;
@@ -22,6 +27,8 @@ public class UIButtonManager : MonoBehaviour
         splashPanel.SetActive(false);
         arrowPanel.SetActive(false);
         loginPanel.SetActive(false);
+        signupPanel.SetActive(false);
+        nicknamePanel.SetActive(false);
         startPanel.SetActive(false);
         explainPanel.SetActive(false);
         mainPanel.SetActive(false);
@@ -29,6 +36,9 @@ public class UIButtonManager : MonoBehaviour
         mapPanel.SetActive(false);
         questPanel.SetActive(false);
         settingPanel.SetActive(false);
+        setting0Panel.SetActive(false);
+        setting1Panel.SetActive(false);
+        setting2Panel.SetActive(false);
         endingPanel1.SetActive(false);
         endingPanel2.SetActive(false);
         endingPanel3.SetActive(false);
@@ -51,6 +61,18 @@ public class UIButtonManager : MonoBehaviour
     {
         CloseAllPanels();
         loginPanel.SetActive(true);
+    }
+
+    public void OpenSignUPPanel()
+    {
+        CloseAllPanels();
+        signupPanel.SetActive(true);
+    }
+
+    public void OpenNickNamePanel()
+    {
+        CloseAllPanels();
+        nicknamePanel.SetActive(true);
     }
 
     public void OpenStartPanel()
@@ -93,6 +115,24 @@ public class UIButtonManager : MonoBehaviour
     {
         CloseAllPanels();
         settingPanel.SetActive(true);
+    }
+
+    public void OpenSetting0Panel()
+    {
+        CloseAllPanels();
+        setting0Panel.SetActive(true);
+    }
+
+    public void OpenSetting1Panel()
+    {
+        CloseAllPanels();
+        setting1Panel.SetActive(true);
+    }
+
+    public void OpenSetting2Panel()
+    {
+        CloseAllPanels();
+        setting2Panel.SetActive(true);
     }
 
     public void OpenEndingPanel1()
