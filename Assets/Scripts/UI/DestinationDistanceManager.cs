@@ -34,8 +34,8 @@ public sealed class DestinationDistanceManager : MonoBehaviour
         IntegrationPlaceDefinition place = FindPlace(placeId);
         text.text = !location.IsValid || place == null
             ? "---"
-            : NavigationHudPresenter.FormatDistance(NavigationGeoMath.HaversineDistanceMeters(
-                location.Latitude, location.Longitude, place.Latitude, place.Longitude));
+            : $"{Mathf.RoundToInt((float)NavigationGeoMath.HaversineDistanceMeters(
+                location.Latitude, location.Longitude, place.Latitude, place.Longitude))} m";
     }
 
     private IntegrationPlaceDefinition FindPlace(string placeId)
