@@ -56,3 +56,4 @@ MonoBehaviour:
   onPuzzleCleared:
     m_PersistentCalls:
       m_Calls: []
+  missionProgressUI: {fileID: 0}

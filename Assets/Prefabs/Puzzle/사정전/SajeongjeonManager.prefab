@@ -16,7 +16,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &4039333650573521715
 Transform:
   m_ObjectHideFlags: 0
@@ -47,4 +47,10 @@ MonoBehaviour:
   puzzleCanvas: {fileID: 0}
   answerInputField: {fileID: 0}
   submitButton: {fileID: 0}
-  correctAnswer: "\uC138\uC885\uB300\uC655"
+  correctAnswers:
+  - "\uC559\uBD80\uC77C\uAD6C"
+  - "\uD574\uC2DC\uACC4"
+  missionProgressUI: {fileID: 0}
+  onPuzzleCleared:
+    m_PersistentCalls:
+      m_Calls: []

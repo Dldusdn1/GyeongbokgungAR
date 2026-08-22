@@ -4,6 +4,7 @@ using System.Text;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Networking;
+using Firebase.Auth;
 
 /// <summary>
 /// 2026 VR 프로젝트 - Spatial RAG 서버 테스트용 Unity 클라이언트 스크립트
@@ -46,7 +47,8 @@ public class SpatialRAGClient : MonoBehaviour
     [Tooltip("기기 빌드용 카메라 캡처 텍스처 (실시간 할당 시 인스펙터 선택 에러가 날 수 있으나 실제 빌드엔 무관합니다)")]
     public Texture2D cameraTexture;
 
-    private string currentSessionId;
+    public string currentSessionId = "";
+
     private bool isRequesting = false; // 중복 클릭 방지용 플래그
     private bool locationServiceReady = false; // GPS 서비스가 실제로 Running 상태인지
 
@@ -57,7 +59,7 @@ public class SpatialRAGClient : MonoBehaviour
     void Start()
     {
         // 앱 실행(테스트) 시 고유한 세션 ID(UUID) 생성
-        currentSessionId = Guid.NewGuid().ToString();
+        //currentSessionId = Guid.NewGuid().ToString();
 
         // GPS 위치 서비스를 실제로 시작시킨다.
         StartCoroutine(StartLocationService());
@@ -127,9 +129,38 @@ public class SpatialRAGClient : MonoBehaviour
     }
     //
 
+    //연우
+    //firebase에서 이메일 받아오는 함수
+    private void UpdateSessionIdFromFirebase()
+    {
+        FirebaseUser firebaseUser =
+            FirebaseAuth.DefaultInstance.CurrentUser;
+
+        if (firebaseUser == null)
+        {
+            currentSessionId = "guest";
+        }
+        else if (firebaseUser.IsAnonymous)
+        {
+            currentSessionId = "guest";
+        }
+        else if (!string.IsNullOrEmpty(firebaseUser.Email))
+        {
+            currentSessionId = firebaseUser.Email;
+        }
+        else
+        {
+            currentSessionId = "guest";
+        }
+
+        Debug.Log($"현재 session_id: {currentSessionId}");
+    }
+
     private IEnumerator SendSpatialQueryCoroutine()
     {
         isRequesting = true;
+        //연우
+        UpdateSessionIdFromFirebase();
 
         // 위치 서비스가 실제로 Running 상태일 때만 좌표를 유효한 것으로 취급한다.
         bool hasValidLocation = locationServiceReady

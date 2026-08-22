@@ -165,8 +165,8 @@ public static class VpsPuzzleIntegrationSetup
 
         GameObject puzzle = InstantiateNestedPrefab(GeunPuzzlePath, root.transform);
         GameObject target = InstantiateNestedPrefab(GeunTargetPath, root.transform);
-        PerspectivePuzzleManager manager =
-            RequireComponent<PerspectivePuzzleManager>(puzzle, GeunPuzzlePath);
+        ViewpointPuzzleController manager =
+            RequireComponent<ViewpointPuzzleController>(puzzle, GeunPuzzlePath);
 
         SerializedObject serializedAdapter = new(adapter);
         SetReference(serializedAdapter, "lifecycle", lifecycle);

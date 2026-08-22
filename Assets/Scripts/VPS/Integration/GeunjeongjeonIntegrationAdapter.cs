@@ -3,7 +3,7 @@ using UnityEngine;
 public sealed class GeunjeongjeonIntegrationAdapter : MonoBehaviour
 {
     [SerializeField] private EncounterLifecycle lifecycle;
-    [SerializeField] private PerspectivePuzzleManager puzzleManager;
+    [SerializeField] private ViewpointPuzzleController puzzleManager;
     [SerializeField] private Transform targetViewPoint;
 
     private void Awake()
