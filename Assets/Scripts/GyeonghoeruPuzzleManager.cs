@@ -32,6 +32,7 @@ public class GyeonghoeruPuzzleManager : MonoBehaviour
     
     // 맵 스폰의 기준이 될 절대 좌표 (퍼즐 시작 시점의 위치)
     private Vector3 puzzleCenter; 
+    public MissionProgressUI missionProgressUI;
 
     void Start()
     {
@@ -65,7 +66,6 @@ public class GyeonghoeruPuzzleManager : MonoBehaviour
 
     void Update()
     {
-        // 문양이 생성되어 있다면, 계속 유저(카메라)를 바라보도록 빌보딩 처리 (2D 에셋 찌그러짐 방지)
         if (currentPattern != null)
         {
             Vector3 lookDir = arCamera.position - currentPattern.transform.position;
@@ -73,7 +73,6 @@ public class GyeonghoeruPuzzleManager : MonoBehaviour
             currentPattern.transform.rotation = Quaternion.LookRotation(lookDir);
         }
 
-        // 터치 및 클릭 처리
         #if UNITY_EDITOR
         if (Input.GetMouseButtonDown(0))
         {
@@ -119,7 +118,6 @@ public class GyeonghoeruPuzzleManager : MonoBehaviour
 
     void ClearPuzzle()
     {
-        // 보상인 청동 용은 확실히 유저 눈에 보여야 하므로 유저 정면에 생성
         Vector3 dragonPos = arCamera.position + (arCamera.forward * dragonSpawnDistance);
         dragonPos.y = arCamera.position.y; 
         
@@ -131,5 +129,6 @@ public class GyeonghoeruPuzzleManager : MonoBehaviour
 
         Debug.Log("[시스템] 경회루 퍼즐 클리어. 청동 용이 등장했습니다.");
         onPuzzleCleared?.Invoke();
+        missionProgressUI.CompleteGyeonghoeru();
     }
 }
