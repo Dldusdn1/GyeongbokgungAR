@@ -13,6 +13,14 @@ public class CameraForwardMove : MonoBehaviour
 
     private IEnumerator Start()
     {
+        if (ExplorationSession.Instance.HasPlayedIntro)
+        {
+            Vector3 returnPosition = transform.localPosition;
+            returnPosition.z = endZ;
+            transform.localPosition = returnPosition;
+            yield break;
+        }
+
         Vector3 startPosition = transform.localPosition;
         startPosition.z = startZ;
         transform.localPosition = startPosition;
@@ -42,5 +50,6 @@ public class CameraForwardMove : MonoBehaviour
         }
 
         transform.localPosition = endPosition;
+        ExplorationSession.Instance.MarkIntroPlayed();
     }
 }

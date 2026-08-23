@@ -85,14 +85,42 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
 
     private void HandlePlaceEntered(IntegrationPlaceDefinition place)
     {
+        PreparePlace(place);
+    }
+
+    /// <summary>
+    /// Prepares an existing catalog place for VPS scanning without spawning its
+    /// encounter. This is the explicit entry point used by compass navigation.
+    /// </summary>
+    public bool PreparePlace(string placeId)
+    {
+        if (catalog?.Places == null || string.IsNullOrWhiteSpace(placeId))
+        {
+            return false;
+        }
+
+        foreach (IntegrationPlaceDefinition place in catalog.Places)
+        {
+            if (place != null && place.PlaceId == placeId)
+            {
+                return PreparePlace(place);
+            }
+        }
+
+        Debug.LogWarning($"[Puzzle Integration] Unknown place id: {placeId}", this);
+        return false;
+    }
+
+    private bool PreparePlace(IntegrationPlaceDefinition place)
+    {
         if (place == null || place.Encounter == null || encounterActive)
         {
-            return;
+            return false;
         }
 
         if (progress != null && progress.IsCompleted(place.PlaceId))
         {
-            return;
+            return false;
         }
 
         selectedPlace = place;
@@ -101,6 +129,7 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
 
         SetStatus($"Arrived at {place.DisplayName}. Scan the surrounding area.");
         SetScanButtonVisible(true, true);
+        return true;
     }
 
     private void HandlePlaceExited(IntegrationPlaceDefinition place)

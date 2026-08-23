@@ -8,7 +8,7 @@ using UnityEngine.UI;
 /// </summary>
 public sealed class MapPanelNavigationBridge : MonoBehaviour
 {
-    private const string SceneName = "Test_UI_StartScene";
+    private const string SceneName = "Test_AR_UI";
 
     private NavigationManager navigationManager;
     private NavigationModeCoordinator coordinator;

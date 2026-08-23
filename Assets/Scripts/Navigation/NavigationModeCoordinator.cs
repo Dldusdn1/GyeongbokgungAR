@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 // Integration boundary for Phase 7A. It intentionally stops at ArrivalReady:
@@ -10,6 +11,10 @@ public sealed class NavigationModeCoordinator : MonoBehaviour
     public IntegrationMode Mode { get; private set; } = IntegrationMode.Idle;
     public string ArrivedDestinationPlaceId { get; private set; }
     public NavigationTarget ActiveTarget { get; private set; }
+
+    // Raised once when a compass-navigation target reaches its arrival radius.
+    // VPS/puzzle code subscribes through a bridge rather than being coupled here.
+    public event Action<string> ArrivalReady;
 
     private void Awake()
     {
@@ -89,6 +94,7 @@ public sealed class NavigationModeCoordinator : MonoBehaviour
         ActiveTarget = null;
         navigationManager?.CancelNavigation();
         SetMode(IntegrationMode.ArrivalReady);
+        ArrivalReady?.Invoke(destinationPlaceId);
     }
 
     private void SetMode(IntegrationMode nextMode)
