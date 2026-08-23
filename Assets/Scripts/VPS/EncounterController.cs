@@ -1,7 +1,9 @@
 using System;
 using System.Collections;
+using Google.XR.ARCoreExtensions;
 using UnityEngine;
 using UnityEngine.XR.ARFoundation;
+using UnityEngine.XR.ARSubsystems;
 
 public sealed class EncounterController : MonoBehaviour
 {
@@ -11,8 +13,7 @@ public sealed class EncounterController : MonoBehaviour
     [Header("콘텐츠가 생성될 부모")]
     [SerializeField] private Transform contentParent;
 
-    [Header("Device Test Placement")]
-    [SerializeField] private bool useCameraRelativeTestPlacement = true;
+    [Header("Development Camera-Relative Fallback")]
     [SerializeField] private Camera arCamera;
     [SerializeField] private float testPlacementDistance = 2f;
     [SerializeField] private float testPlacementVerticalOffset = -0.25f;
@@ -26,7 +27,14 @@ public sealed class EncounterController : MonoBehaviour
     private Coroutine encounterDebugCoroutine;
     private ARSession arSession;
     private ARCameraManager arCameraManager;
+    private ARAnchorManager anchorManager;
     private Behaviour cameraPoseDriver;
+    private ARGeospatialAnchor geospatialAnchor;
+    private ResolveAnchorOnTerrainPromise terrainAnchorPromise;
+    private ResolveAnchorOnRooftopPromise rooftopAnchorPromise;
+    private Coroutine geospatialPlacementCoroutine;
+    private int placementGeneration;
+    private bool placementInProgress;
     private Vector3 debugSpawnCameraPosition;
     private Quaternion debugSpawnCameraRotation;
     private Vector3 debugPreviousCameraPosition;
@@ -36,6 +44,8 @@ public sealed class EncounterController : MonoBehaviour
     public event Action<EncounterDefinition> EncounterCompleted;
     public event Action<EncounterDefinition> EncounterFailed;
     public event Action<EncounterDefinition> EncounterWrongAnswer;
+    public event Action EncounterStarted;
+    public event Action<string> EncounterStartFailed;
 
     public EncounterDefinition CurrentEncounter => encounter;
 
@@ -46,6 +56,12 @@ public sealed class EncounterController : MonoBehaviour
 
     public void StartEncounter()
     {
+        if (placementInProgress || spawnedContent != null)
+        {
+            Debug.LogWarning("[Encounter] A placement request is already active.", this);
+            return;
+        }
+
         if (encounter == null)
         {
             Debug.LogError(
@@ -64,57 +80,252 @@ public sealed class EncounterController : MonoBehaviour
             return;
         }
 
-        if (contentParent == null)
+        ClearEncounter();
+        int generation = ++placementGeneration;
+        placementInProgress = true;
+
+        if (!encounter.HasValidScaleMultiplier)
         {
-            Debug.LogError(
-                "[Encounter] Content Parent가 연결되지 않았습니다.",
-                this
-            );
+            NotifyEncounterStartFailed("Scale multiplier must be finite and greater than zero.", generation);
             return;
         }
 
-        contentParent.gameObject.SetActive(true);
+        switch (encounter.PlacementMode)
+        {
+            case EncounterPlacementMode.CameraRelative:
+                StartDevelopmentCameraFallback("Camera-relative placement was explicitly selected.", generation);
+                break;
 
-        ClearEncounter();
+            case EncounterPlacementMode.GeospatialFixed:
+                if (!encounter.TryValidateGeospatialPlacement(out string validationError))
+                {
+                    NotifyEncounterStartFailed(validationError, generation);
+                    return;
+                }
 
-        spawnedContent = Instantiate(
-            encounter.ContentPrefab,
-            contentParent
-        );
+                StartGeospatialPlacement(generation);
+                break;
 
+            default:
+                NotifyEncounterStartFailed("Unsupported encounter placement mode.", generation);
+                break;
+        }
+    }
+
+    private void StartGeospatialPlacement(int generation)
+    {
+        AREarthManager earthManager = FindFirstObjectByType<AREarthManager>();
+        if (earthManager == null ||
+            earthManager.EarthState != EarthState.Enabled ||
+            earthManager.EarthTrackingState != TrackingState.Tracking)
+        {
+            NotifyEncounterStartFailed(
+                "Geospatial Earth tracking is not ready for anchor creation.", generation);
+            return;
+        }
+
+        if (!TryGetAnchorManager(out ARAnchorManager manager))
+        {
+            NotifyEncounterStartFailed("ARAnchorManager is unavailable.", generation);
+            return;
+        }
+
+        switch (encounter.GeospatialAnchorType)
+        {
+            case GeospatialAnchorType.Terrain:
+                terrainAnchorPromise = manager.ResolveAnchorOnTerrainAsync(
+                    encounter.Latitude,
+                    encounter.Longitude,
+                    encounter.AltitudeAboveSurface,
+                    encounter.EunRotation);
+                geospatialPlacementCoroutine = StartCoroutine(ResolveTerrainAnchor(generation, terrainAnchorPromise));
+                break;
+
+            case GeospatialAnchorType.Rooftop:
+                rooftopAnchorPromise = manager.ResolveAnchorOnRooftopAsync(
+                    encounter.Latitude,
+                    encounter.Longitude,
+                    encounter.AltitudeAboveSurface,
+                    encounter.EunRotation);
+                geospatialPlacementCoroutine = StartCoroutine(ResolveRooftopAnchor(generation, rooftopAnchorPromise));
+                break;
+
+            case GeospatialAnchorType.Wgs84:
+                geospatialAnchor = manager.AddAnchor(
+                    encounter.Latitude,
+                    encounter.Longitude,
+                    encounter.Altitude,
+                    encounter.EunRotation);
+
+                if (geospatialAnchor == null)
+                {
+                    NotifyEncounterStartFailed("WGS84 anchor creation returned null.", generation);
+                    return;
+                }
+
+                SpawnContent(geospatialAnchor.transform, false, generation);
+                break;
+
+            default:
+                NotifyEncounterStartFailed("Unsupported geospatial anchor type.", generation);
+                break;
+        }
+    }
+
+    private IEnumerator ResolveTerrainAnchor(int generation, ResolveAnchorOnTerrainPromise promise)
+    {
+        yield return promise;
+
+        ResolveAnchorOnTerrainResult result = promise.Result;
+        if (!IsCurrentPlacement(generation))
+        {
+            DestroyStaleAnchor(result?.Anchor);
+            yield break;
+        }
+
+        terrainAnchorPromise = null;
+        geospatialPlacementCoroutine = null;
+
+        if (result != null && result.TerrainAnchorState == TerrainAnchorState.Success && result.Anchor != null)
+        {
+            geospatialAnchor = result.Anchor;
+            SpawnContent(geospatialAnchor.transform, false, generation);
+            yield break;
+        }
+
+        string state = result != null ? result.TerrainAnchorState.ToString() : "No result";
+        NotifyEncounterStartFailed(
+            $"Terrain anchor resolution failed: {state}.", generation);
+    }
+
+    private IEnumerator ResolveRooftopAnchor(int generation, ResolveAnchorOnRooftopPromise promise)
+    {
+        yield return promise;
+
+        ResolveAnchorOnRooftopResult result = promise.Result;
+        if (!IsCurrentPlacement(generation))
+        {
+            DestroyStaleAnchor(result?.Anchor);
+            yield break;
+        }
+
+        rooftopAnchorPromise = null;
+        geospatialPlacementCoroutine = null;
+
+        if (result != null && result.RooftopAnchorState == RooftopAnchorState.Success && result.Anchor != null)
+        {
+            geospatialAnchor = result.Anchor;
+            SpawnContent(geospatialAnchor.transform, false, generation);
+            yield break;
+        }
+
+        string state = result != null ? result.RooftopAnchorState.ToString() : "No result";
+        NotifyEncounterStartFailed(
+            $"Rooftop anchor resolution failed: {state}.", generation);
+    }
+
+    private bool TryGetAnchorManager(out ARAnchorManager manager)
+    {
+        anchorManager ??= FindFirstObjectByType<ARAnchorManager>();
+
+        if (anchorManager == null && xrOrigin != null)
+        {
+            anchorManager = xrOrigin.GetComponent<ARAnchorManager>();
+            if (anchorManager == null)
+            {
+                anchorManager = xrOrigin.gameObject.AddComponent<ARAnchorManager>();
+            }
+        }
+
+        manager = anchorManager;
+        return manager != null;
+    }
+
+    private void StartDevelopmentCameraFallback(string reason, int generation)
+    {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        Debug.LogWarning(
+            $"[Encounter] Development camera-relative fallback: {reason}",
+            this);
+
+        if (contentParent == null)
+        {
+            NotifyEncounterStartFailed("Content Parent is missing for the development fallback.", generation);
+            return;
+        }
+
+        SpawnContent(contentParent, true, generation);
+#else
+        NotifyEncounterStartFailed(
+            $"Camera-relative placement is unavailable in release build: {reason}", generation);
+#endif
+    }
+
+    private void SpawnContent(Transform parent, bool placeInFrontOfCamera, int generation)
+    {
+        if (!IsCurrentPlacement(generation))
+        {
+            return;
+        }
+
+        if (parent == null)
+        {
+            NotifyEncounterStartFailed("Encounter content parent is missing.", generation);
+            return;
+        }
+
+        parent.gameObject.SetActive(true);
+        spawnedContent = Instantiate(encounter.ContentPrefab, parent);
         spawnedContent.transform.localPosition = encounter.PositionOffset;
         spawnedContent.transform.localRotation = Quaternion.Euler(encounter.RotationOffset);
+        spawnedContent.transform.localScale = Vector3.Scale(
+            spawnedContent.transform.localScale,
+            encounter.ScaleMultiplier);
 
-        if (useCameraRelativeTestPlacement)
+        if (placeInFrontOfCamera)
         {
             PlaceContentInFrontOfCamera();
         }
 
         LogSpawnedContentState();
         StartEncounterDebugLogging();
-        
-        currentLifecycle =
-            spawnedContent.GetComponentInChildren<EncounterLifecycle>(true);
 
+        currentLifecycle = spawnedContent.GetComponentInChildren<EncounterLifecycle>(true);
         if (currentLifecycle == null)
         {
-            Debug.LogError(
-                $"[Encounter] {encounter.DisplayName} Prefab에 " +
-                "EncounterLifecycle이 없습니다.",
-                spawnedContent
-            );
-
+            NotifyEncounterStartFailed(
+                $"{encounter.DisplayName} prefab is missing EncounterLifecycle.", generation);
+            ClearEncounter();
             return;
         }
 
         SubscribeLifecycle();
-
-        Debug.Log(
-            $"[Encounter] {encounter.DisplayName} 시작 / " +
-            $"Type: {encounter.Type}"
-        );
-
+        Debug.Log($"[Encounter] {encounter.DisplayName} started / Type: {encounter.Type}");
         currentLifecycle.Begin();
+        placementInProgress = false;
+        EncounterStarted?.Invoke();
+    }
+
+    private void NotifyEncounterStartFailed(string reason, int generation)
+    {
+        if (!IsCurrentPlacement(generation))
+        {
+            return;
+        }
+
+        placementInProgress = false;
+        Debug.LogError($"[Encounter] Start failed: {reason}", this);
+        EncounterStartFailed?.Invoke(reason);
+    }
+
+    private bool IsCurrentPlacement(int generation) => generation == placementGeneration;
+
+    private static void DestroyStaleAnchor(ARGeospatialAnchor anchor)
+    {
+        if (anchor != null)
+        {
+            Destroy(anchor.gameObject);
+        }
     }
 
     private void PlaceContentInFrontOfCamera()
@@ -424,6 +635,30 @@ public sealed class EncounterController : MonoBehaviour
 
     public void ClearEncounter()
     {
+        // Invalidate callbacks before cancelling promises. A completed promise can resume
+        // alongside a scene transition or a later encounter request.
+        placementGeneration++;
+        placementInProgress = false;
+
+        if (geospatialPlacementCoroutine != null)
+        {
+            StopCoroutine(geospatialPlacementCoroutine);
+            geospatialPlacementCoroutine = null;
+        }
+
+        if (terrainAnchorPromise != null && terrainAnchorPromise.State == PromiseState.Pending)
+        {
+            terrainAnchorPromise.Cancel();
+        }
+
+        if (rooftopAnchorPromise != null && rooftopAnchorPromise.State == PromiseState.Pending)
+        {
+            rooftopAnchorPromise.Cancel();
+        }
+
+        terrainAnchorPromise = null;
+        rooftopAnchorPromise = null;
+
         if (encounterDebugCoroutine != null)
         {
             StopCoroutine(encounterDebugCoroutine);
@@ -434,13 +669,17 @@ public sealed class EncounterController : MonoBehaviour
 
         currentLifecycle = null;
 
-        if (spawnedContent == null)
+        if (spawnedContent != null)
         {
-            return;
+            Destroy(spawnedContent);
+            spawnedContent = null;
         }
 
-        Destroy(spawnedContent);
-        spawnedContent = null;
+        if (geospatialAnchor != null)
+        {
+            Destroy(geospatialAnchor.gameObject);
+            geospatialAnchor = null;
+        }
     }
 
     // 개발 테스트용
@@ -470,6 +709,6 @@ public sealed class EncounterController : MonoBehaviour
 
     private void OnDestroy()
     {
-        UnsubscribeLifecycle();
+        ClearEncounter();
     }
 }

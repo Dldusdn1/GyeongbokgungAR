@@ -61,6 +61,8 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
         if (encounterController != null)
         {
             encounterController.EncounterCompleted += HandleEncounterCompleted;
+            encounterController.EncounterStarted += HandleEncounterStarted;
+            encounterController.EncounterStartFailed += HandleEncounterStartFailed;
         }
     }
 
@@ -80,6 +82,8 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
         if (encounterController != null)
         {
             encounterController.EncounterCompleted -= HandleEncounterCompleted;
+            encounterController.EncounterStarted -= HandleEncounterStarted;
+            encounterController.EncounterStartFailed -= HandleEncounterStartFailed;
         }
     }
 
@@ -211,20 +215,31 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
         }
 
         encounterController.StartEncounter();
-        encounterActive = puzzleRoot == null || puzzleRoot.childCount == 1;
+    }
 
-        if (!encounterActive)
+    private void HandleEncounterStarted()
+    {
+        if (selectedPlace == null)
         {
-            Debug.LogError(
-                "[Puzzle Integration] Encounter did not create exactly one wrapper under PuzzleRoot.",
-                this
-            );
             return;
         }
 
+        encounterActive = true;
         State = PuzzleIntegrationState.EncounterPlaying;
         SetScanButtonVisible(false, false);
         SetStatus($"{selectedPlace.DisplayName} puzzle started.");
+    }
+
+    private void HandleEncounterStartFailed(string reason)
+    {
+        if (encounterActive || selectedPlace == null)
+        {
+            return;
+        }
+
+        State = PuzzleIntegrationState.Arrived;
+        SetScanButtonVisible(true, true);
+        SetStatus($"Unable to place {selectedPlace.DisplayName}. {reason}");
     }
 
     private void HandleEncounterCompleted(EncounterDefinition completedEncounter)
