@@ -136,4 +136,23 @@ public sealed class EncounterDefinition : ScriptableObject
 
     public int ProgressReward => progressReward;
     public string ClueText => clueText;
+
+    /// <summary>
+    /// Creates an unsaved development-only copy for repeatable local puzzle
+    /// validation. The source asset is never modified.
+    /// </summary>
+    public EncounterDefinition CreateDevelopmentCameraRelativeCopy()
+    {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        EncounterDefinition copy = Instantiate(this);
+        copy.name = $"{name} (DEV Runtime Copy)";
+        copy.placementMode = EncounterPlacementMode.CameraRelative;
+        return copy;
+#else
+        Debug.LogError(
+            "[Encounter] Development camera-relative copies are unavailable in release builds.",
+            this);
+        return null;
+#endif
+    }
 }

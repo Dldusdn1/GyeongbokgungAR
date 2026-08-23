@@ -13,7 +13,7 @@ public sealed class EncounterController : MonoBehaviour
     [Header("콘텐츠가 생성될 부모")]
     [SerializeField] private Transform contentParent;
 
-    [Header("Development Camera-Relative Fallback")]
+    [Header("Camera-Relative Placement")]
     [SerializeField] private Camera arCamera;
     [SerializeField] private float testPlacementDistance = 2f;
     [SerializeField] private float testPlacementVerticalOffset = -0.25f;
@@ -48,10 +48,26 @@ public sealed class EncounterController : MonoBehaviour
     public event Action<string> EncounterStartFailed;
 
     public EncounterDefinition CurrentEncounter => encounter;
+    public GameObject SpawnedContent => spawnedContent;
 
     public void SetEncounter(EncounterDefinition definition)
     {
         encounter = definition;
+    }
+
+    /// <summary>
+    /// Reuses the active scene's AR camera for a place encounter. This keeps
+    /// the player in Test_AR_UI instead of replacing its camera scene.
+    /// </summary>
+    public void ConfigureForActiveCamera(
+        EncounterDefinition definition,
+        Transform parent,
+        Camera camera)
+    {
+        ClearEncounter();
+        encounter = definition;
+        contentParent = parent;
+        arCamera = camera;
     }
 
     public void StartEncounter()
@@ -93,7 +109,13 @@ public sealed class EncounterController : MonoBehaviour
         switch (encounter.PlacementMode)
         {
             case EncounterPlacementMode.CameraRelative:
-                StartDevelopmentCameraFallback("Camera-relative placement was explicitly selected.", generation);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                StartCameraRelativePlacement("Camera-relative placement was selected.", generation);
+#else
+                NotifyEncounterStartFailed(
+                    $"Camera-relative placement is unavailable in release build for '{encounter.SiteId}'.",
+                    generation);
+#endif
                 break;
 
             case EncounterPlacementMode.GeospatialFixed:
@@ -241,24 +263,16 @@ public sealed class EncounterController : MonoBehaviour
         return manager != null;
     }
 
-    private void StartDevelopmentCameraFallback(string reason, int generation)
+    private void StartCameraRelativePlacement(string reason, int generation)
     {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-        Debug.LogWarning(
-            $"[Encounter] Development camera-relative fallback: {reason}",
-            this);
-
         if (contentParent == null)
         {
-            NotifyEncounterStartFailed("Content Parent is missing for the development fallback.", generation);
+            NotifyEncounterStartFailed("Content Parent is missing for camera-relative placement.", generation);
             return;
         }
 
+        Debug.Log($"[Encounter] Camera-relative placement: {reason}", this);
         SpawnContent(contentParent, true, generation);
-#else
-        NotifyEncounterStartFailed(
-            $"Camera-relative placement is unavailable in release build: {reason}", generation);
-#endif
     }
 
     private void SpawnContent(Transform parent, bool placeInFrontOfCamera, int generation)
@@ -276,6 +290,7 @@ public sealed class EncounterController : MonoBehaviour
 
         parent.gameObject.SetActive(true);
         spawnedContent = Instantiate(encounter.ContentPrefab, parent);
+        LogDevelopment($"Encounter prefab created: {spawnedContent.name}, encounter={encounter.SiteId}");
         spawnedContent.transform.localPosition = encounter.PositionOffset;
         spawnedContent.transform.localRotation = Quaternion.Euler(encounter.RotationOffset);
         spawnedContent.transform.localScale = Vector3.Scale(
@@ -302,6 +317,7 @@ public sealed class EncounterController : MonoBehaviour
         SubscribeLifecycle();
         Debug.Log($"[Encounter] {encounter.DisplayName} started / Type: {encounter.Type}");
         currentLifecycle.Begin();
+        LogDevelopment($"EncounterLifecycle.Begin: {encounter.SiteId}");
         placementInProgress = false;
         EncounterStarted?.Invoke();
     }
@@ -635,6 +651,9 @@ public sealed class EncounterController : MonoBehaviour
 
     public void ClearEncounter()
     {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        Debug.Log($"[EncounterDebug] ClearEncounter called. stack={Environment.StackTrace}", this);
+#endif
         // Invalidate callbacks before cancelling promises. A completed promise can resume
         // alongside a scene transition or a later encounter request.
         placementGeneration++;
@@ -710,5 +729,12 @@ public sealed class EncounterController : MonoBehaviour
     private void OnDestroy()
     {
         ClearEncounter();
+    }
+
+    private void LogDevelopment(string message)
+    {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        Debug.Log("[EncounterDebug] " + message, this);
+#endif
     }
 }

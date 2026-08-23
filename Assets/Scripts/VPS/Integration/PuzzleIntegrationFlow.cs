@@ -19,6 +19,12 @@ public enum PuzzleIntegrationExecutionMode
     EmbeddedInTestArUi = 1
 }
 
+public enum PuzzleIntegrationLocalizationMode
+{
+    Real = 0,
+    DevelopmentMock = 1
+}
+
 public sealed class PuzzleIntegrationFlow : MonoBehaviour
 {
     [Header("Execution")]
@@ -31,6 +37,9 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
     [Header("Runtime Services")]
     [SerializeField] private PlaceCatalogLocationSelector locationSelector;
     [SerializeField] private VpsLocalizationProvider vpsProvider;
+    [SerializeField] private DevelopmentMockVpsLocalizer developmentMockProvider;
+    [SerializeField] private PuzzleIntegrationLocalizationMode localizationMode =
+        PuzzleIntegrationLocalizationMode.Real;
     [SerializeField] private EncounterController encounterController;
     [SerializeField] private PuzzleIntegrationProgress progress;
     [SerializeField] private Transform puzzleRoot;
@@ -38,11 +47,13 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
     [Header("Existing UI")]
     [SerializeField] private Button scanButton;
     [SerializeField] private Button returnToCameraButton;
+    [SerializeField] private Button developmentExitButton;
     [SerializeField] private TMP_Text statusText;
 
     private IntegrationPlaceDefinition selectedPlace;
     private bool encounterActive;
     private bool returningToCamera;
+    private EncounterDefinition activeEncounter;
 
     public event System.Action ScanStarted;
     public event System.Action LocalizationFailed;
@@ -55,9 +66,35 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
     // Development calibration reads the already-loaded catalog only. It does not
     // modify selection, progress, or the normal encounter flow.
     public PlaceCatalog Catalog => catalog;
+    public PuzzleIntegrationLocalizationMode LocalizationMode => localizationMode;
+    private bool IsDevelopmentMock => localizationMode == PuzzleIntegrationLocalizationMode.DevelopmentMock;
+    private VpsLocalizationProvider ActiveProvider => IsDevelopmentMock ? developmentMockProvider : vpsProvider;
+
+    public bool SetDevelopmentMockLocalization(bool enabled)
+    {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        if (State == PuzzleIntegrationState.VpsScanning || encounterActive) return false;
+        VpsLocalizationProvider before = ActiveProvider;
+        localizationMode = enabled ? PuzzleIntegrationLocalizationMode.DevelopmentMock : PuzzleIntegrationLocalizationMode.Real;
+        if (enabled && developmentMockProvider == null) { localizationMode = PuzzleIntegrationLocalizationMode.Real; return false; }
+        if (isActiveAndEnabled)
+        {
+            if (before != null) before.StateChanged -= HandleVpsStateChanged;
+            if (ActiveProvider != null) ActiveProvider.StateChanged += HandleVpsStateChanged;
+        }
+        return true;
+#else
+        localizationMode = PuzzleIntegrationLocalizationMode.Real;
+        Debug.LogWarning("[Puzzle Integration] Development Mock is unavailable in release builds.", this);
+        return !enabled;
+#endif
+    }
 
     private void Awake()
     {
+#if !UNITY_EDITOR && !DEVELOPMENT_BUILD
+        localizationMode = PuzzleIntegrationLocalizationMode.Real;
+#endif
         if (scanButton != null)
         {
             scanButton.gameObject.SetActive(false);
@@ -72,6 +109,7 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
             returnToCameraButton.gameObject.SetActive(true);
             returnToCameraButton.interactable = true;
         }
+        SetDevelopmentExitVisible(false);
 
         SetStatus("VPS scan 준비 중입니다.");
     }
@@ -84,10 +122,7 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
             locationSelector.PlaceExited += HandlePlaceExited;
         }
 
-        if (vpsProvider != null)
-        {
-            vpsProvider.StateChanged += HandleVpsStateChanged;
-        }
+        if (ActiveProvider != null) ActiveProvider.StateChanged += HandleVpsStateChanged;
 
         if (encounterController != null)
         {
@@ -105,10 +140,8 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
             locationSelector.PlaceExited -= HandlePlaceExited;
         }
 
-        if (vpsProvider != null)
-        {
-            vpsProvider.StateChanged -= HandleVpsStateChanged;
-        }
+        if (vpsProvider != null) vpsProvider.StateChanged -= HandleVpsStateChanged;
+        if (developmentMockProvider != null) developmentMockProvider.StateChanged -= HandleVpsStateChanged;
 
         if (encounterController != null)
         {
@@ -152,14 +185,10 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
     /// </summary>
     public bool PrepareAndStartVpsScan(string placeId)
     {
-        if (State == PuzzleIntegrationState.VpsScanning ||
-            State == PuzzleIntegrationState.EncounterPlaying ||
-            State == PuzzleIntegrationState.EncounterPaused ||
-            State == PuzzleIntegrationState.EncounterCompleted ||
-            encounterActive ||
-            vpsProvider == null ||
-            vpsProvider.IsLocalized)
+        string rejectCondition = GetPrepareAndStartRejectCondition();
+        if (rejectCondition != null)
         {
+            LogScanRejected(placeId, rejectCondition);
             return false;
         }
 
@@ -186,17 +215,28 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
     {
         if (place == null || place.Encounter == null || encounterActive)
         {
+            LogScanRejected(place?.PlaceId, place == null
+                ? "place definition is null"
+                : place.Encounter == null
+                    ? "place encounter definition is null"
+                    : "encounterActive is true");
             return false;
         }
 
         if (progress != null && progress.IsCompleted(place.PlaceId))
         {
+            LogScanRejected(place.PlaceId, "place progress is already completed");
             return false;
         }
 
         selectedPlace = place;
-        encounterController.SetEncounter(place.Encounter);
+        DebugFlow($"Selected placeId={place.PlaceId}, mock={IsDevelopmentMock}");
+        DestroyRuntimeDevelopmentEncounter();
+        activeEncounter = CreateActiveEncounter(place);
+        if (activeEncounter == null) return false;
+        encounterController.SetEncounter(activeEncounter);
         State = PuzzleIntegrationState.Arrived;
+        DebugFlow($"Flow state -> {State}");
 
         DebugFlow(
             $"PreparePlace result=true, encounter={place.Encounter.SiteId}, state={State}"
@@ -226,29 +266,35 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
     public void RetryVpsScan()
     {
         DebugFlow($"Retry requested, state={State}, selected={selectedPlace?.PlaceId}");
+        if (selectedPlace != null && activeEncounter == null)
+        {
+            activeEncounter = CreateActiveEncounter(selectedPlace);
+            if (activeEncounter == null) return;
+            encounterController.SetEncounter(activeEncounter);
+        }
         BeginVpsScan();
     }
 
     private bool BeginVpsScan()
     {
-        if (selectedPlace == null ||
-            vpsProvider == null ||
-            encounterActive ||
-            State != PuzzleIntegrationState.Arrived)
+        string rejectCondition = GetScanStartRejectCondition();
+        if (rejectCondition != null)
         {
+            LogScanRejected(selectedPlace?.PlaceId, rejectCondition);
             return false;
         }
 
         State = PuzzleIntegrationState.VpsScanning;
+        DebugFlow($"Flow state -> {State}");
         SetScanButtonVisible(true, false);
         SetStatus("VPS 위치 확인 중");
         DebugFlow(
-            $"BeginVpsScan called. provider={vpsProvider.GetType().Name}, " +
+            $"BeginVpsScan called. provider={ActiveProvider.GetType().Name}, " +
             $"state={State}, selected={selectedPlace.PlaceId}"
         );
         DebugFlow("Localizer start requested.");
         ScanStarted?.Invoke();
-        vpsProvider.StartLocalization();
+        ActiveProvider.StartLocalization();
         return true;
     }
 
@@ -261,6 +307,12 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
             case VpsLocalizationState.Localized:
                 DebugFlow($"Localized, selected={selectedPlace?.PlaceId}");
                 HandleLocalized();
+                if (IsDevelopmentMock)
+                {
+                    // The mock signal is one-shot. Encounter placement has already
+                    // received it, so leave the provider reusable immediately.
+                    developmentMockProvider?.CancelAndReset("Mock localization signal consumed.");
+                }
                 break;
 
             case VpsLocalizationState.Failed:
@@ -273,6 +325,14 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
                     State = PuzzleIntegrationState.Arrived;
                     SetStatus("VPS localization failed. Please scan again.");
                     SetScanButtonVisible(true, true);
+                    if (IsDevelopmentMock)
+                    {
+                        DebugFlow("Development Mock failed; clearing the unsaved runtime EncounterDefinition copy.");
+                        ClearEncounter("Development Mock localization failed");
+                        ReleaseEncounterDefinition("Development Mock localization failed");
+                        DestroyRuntimeDevelopmentEncounter();
+                        developmentMockProvider?.CancelAndReset("Localization failed.");
+                    }
                     LocalizationFailed?.Invoke();
                 }
                 break;
@@ -305,7 +365,8 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
 
         if (puzzleRoot != null && puzzleRoot.childCount > 0)
         {
-            encounterController.ClearEncounter();
+            DebugFlow("ClearEncounter requested before starting a new localized encounter; stale puzzle content was found.");
+            ClearEncounter("Stale puzzle content before localized encounter start");
         }
 
         encounterController.StartEncounter();
@@ -323,6 +384,7 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
         }
 
         returningToCamera = true;
+        DebugFlow($"Development test exit requested. mock={IsDevelopmentMock}, state={State}");
         DebugFlow($"Return requested, state={State}, selected={selectedPlace?.PlaceId}");
 
         if (returnToCameraButton != null)
@@ -336,21 +398,7 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
             scanButton.gameObject.SetActive(false);
         }
 
-        // Detach before toggling the provider. ArCoreVpsLocalizer cancels its
-        // pending promise and coroutine from OnDisable. Re-enable immediately
-        // so an embedded flow can be started again without creating a service.
-        if (vpsProvider != null)
-        {
-            if (vpsProvider.enabled)
-            {
-                vpsProvider.enabled = false;
-                vpsProvider.enabled = true;
-            }
-        }
-
-        encounterController?.ClearEncounter();
-        selectedPlace = null;
-        encounterActive = false;
+        ResetToIdle("ReturnToCameraScreen");
         ExplorationSession session = FindFirstObjectByType<ExplorationSession>();
         if (session != null)
         {
@@ -361,7 +409,7 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
 
         if (executionMode == PuzzleIntegrationExecutionMode.EmbeddedInTestArUi)
         {
-            State = PuzzleIntegrationState.SearchingPlace;
+            SetDevelopmentExitVisible(false);
             ReturnRequested?.Invoke();
             return;
         }
@@ -378,8 +426,10 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
 
         encounterActive = true;
         State = PuzzleIntegrationState.EncounterPlaying;
+        DebugFlow($"Flow state -> {State}; Encounter prefab is active.");
         SetScanButtonVisible(false, false);
         SetReturnButtonVisible(false, false);
+        SetDevelopmentExitVisible(IsDevelopmentMock);
         SetStatus($"{selectedPlace.DisplayName} puzzle started.");
     }
 
@@ -391,6 +441,7 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
         }
 
         State = PuzzleIntegrationState.Arrived;
+        DebugFlow($"Flow state -> {State}; encounter start failed: {reason}");
         SetScanButtonVisible(true, true);
         if (reason.Contains("Camera-relative placement is unavailable"))
         {
@@ -402,25 +453,41 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
         }
 
         LocalizationFailed?.Invoke();
+        DestroyRuntimeDevelopmentEncounter();
     }
 
     private void HandleEncounterCompleted(EncounterDefinition completedEncounter)
     {
         if (!encounterActive || selectedPlace == null ||
-            completedEncounter != selectedPlace.Encounter)
+            completedEncounter != activeEncounter)
         {
+            DebugFlow(
+                $"Lifecycle Completed ignored. encounterActive={encounterActive}, " +
+                $"selected={selectedPlace?.PlaceId}, activeEncounter={activeEncounter?.SiteId}, " +
+                $"completedEncounter={completedEncounter?.SiteId}");
             return;
         }
 
         State = PuzzleIntegrationState.EncounterCompleted;
-        progress?.MarkCompleted(selectedPlace.PlaceId);
-        encounterController.ClearEncounter();
+        DebugFlow($"Flow state -> {State}; lifecycle Completed received.");
+        if (IsDevelopmentMock)
+        {
+            DebugFlow($"Development Mock completed {selectedPlace.PlaceId}; MarkCompleted skipped.");
+        }
+        else
+        {
+            progress?.MarkCompleted(selectedPlace.PlaceId);
+        }
+        ClearEncounter("Lifecycle Completed received");
+        ReleaseEncounterDefinition("Lifecycle Completed received");
         encounterActive = false;
         locationSelector?.ReleaseCurrentPlace();
 
         IntegrationPlaceDefinition completedPlace = selectedPlace;
         selectedPlace = null;
+        DestroyRuntimeDevelopmentEncounter();
         SetScanButtonVisible(false, false);
+        SetDevelopmentExitVisible(false);
 
         IntegrationPlaceDefinition nextPlace = catalog?.FindNextAfter(completedPlace.PlaceId);
 
@@ -442,8 +509,82 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
 
         if (executionMode == PuzzleIntegrationExecutionMode.EmbeddedInTestArUi)
         {
+            // Subscribers synchronously restore the Test_AR_UI. Reset only after
+            // that handoff so the next destination starts from a clean state.
             EncounterFlowCompleted?.Invoke();
+            ResetToIdle("Embedded encounter completed and UI return finished");
         }
+        else if (IsDevelopmentMock)
+        {
+            // Preserve SeparateVpsScene's existing EncounterCompleted state and
+            // scene-load path while releasing the mock provider for later use.
+            developmentMockProvider?.CancelAndReset("Separate scene encounter completed.");
+        }
+    }
+
+    private string GetScanStartRejectCondition()
+    {
+        if (State == PuzzleIntegrationState.VpsScanning) return "flow is already VpsScanning";
+        if (State == PuzzleIntegrationState.EncounterPlaying) return "flow is EncounterPlaying";
+        if (State == PuzzleIntegrationState.EncounterPaused) return "flow is EncounterPaused";
+        if (State == PuzzleIntegrationState.EncounterCompleted) return "flow is EncounterCompleted";
+        if (selectedPlace == null) return "selectedPlace is null";
+        if (ActiveProvider == null) return "ActiveProvider is null";
+        if (encounterActive) return "encounterActive is true";
+        if (ActiveProvider.IsLocalized) return "ActiveProvider.IsLocalized is true";
+        if (State != PuzzleIntegrationState.Arrived) return "flow is not Arrived";
+        return null;
+    }
+
+    private string GetPrepareAndStartRejectCondition()
+    {
+        if (State == PuzzleIntegrationState.VpsScanning) return "flow is already VpsScanning";
+        if (State == PuzzleIntegrationState.EncounterPlaying) return "flow is EncounterPlaying";
+        if (State == PuzzleIntegrationState.EncounterPaused) return "flow is EncounterPaused";
+        if (State == PuzzleIntegrationState.EncounterCompleted) return "flow is EncounterCompleted";
+        if (ActiveProvider == null) return "ActiveProvider is null";
+        if (encounterActive) return "encounterActive is true";
+        if (ActiveProvider.IsLocalized) return "ActiveProvider.IsLocalized is true";
+        return null;
+    }
+
+    private void LogScanRejected(string placeId, string condition)
+    {
+        DebugFlow(
+            $"VPS scan rejected. Flow State={State}, provider State={ActiveProvider?.State.ToString() ?? "null"}, " +
+            $"encounterActive={encounterActive}, placeId={placeId ?? "null"}, " +
+            $"runtime copy={(activeEncounter != null && activeEncounter != selectedPlace?.Encounter)}, " +
+            $"condition={condition}");
+    }
+
+    private void ClearEncounter(string reason)
+    {
+        DebugFlow($"ClearEncounter requested. reason={reason}");
+        encounterController?.ClearEncounter();
+    }
+
+    private void ReleaseEncounterDefinition(string reason)
+    {
+        DebugFlow($"EncounterDefinition reference cleared. reason={reason}");
+        encounterController?.SetEncounter(null);
+    }
+
+    /// <summary>Clears one embedded/development run so another place can start cleanly.</summary>
+    private void ResetToIdle(string reason)
+    {
+        ClearEncounter(reason);
+        ReleaseEncounterDefinition(reason);
+        DestroyRuntimeDevelopmentEncounter();
+        selectedPlace = null;
+        encounterActive = false;
+        returningToCamera = false;
+        State = PuzzleIntegrationState.SearchingPlace;
+        SetScanButtonVisible(false, false);
+        SetDevelopmentExitVisible(false);
+        developmentMockProvider?.CancelAndReset(reason);
+        DebugFlow(
+            $"Flow reset to idle. reason={reason}, provider State={ActiveProvider?.State.ToString() ?? "null"}, " +
+            "selectedPlace=null, activeEncounter=null, encounterActive=false");
     }
 
     private void SetScanButtonVisible(bool visible, bool interactable)
@@ -468,6 +609,29 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
         returnToCameraButton.interactable = interactable;
     }
 
+    private void SetDevelopmentExitVisible(bool visible)
+    {
+        if (developmentExitButton == null) return;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        developmentExitButton.gameObject.SetActive(visible && IsDevelopmentMock);
+        developmentExitButton.interactable = visible && IsDevelopmentMock;
+#else
+        developmentExitButton.gameObject.SetActive(false);
+#endif
+    }
+
+    public void EndDevelopmentTest()
+    {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        if (!IsDevelopmentMock)
+        {
+            DebugFlow("Development test exit ignored because localization mode is Real.");
+            return;
+        }
+        ReturnToCameraScreen();
+#endif
+    }
+
     private void SetStatus(string message)
     {
         if (statusText != null)
@@ -483,8 +647,21 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
 #endif
     }
 
+    private void DestroyRuntimeDevelopmentEncounter()
+    {
+        if (activeEncounter != null && activeEncounter != selectedPlace?.Encounter)
+        {
+            Destroy(activeEncounter);
+        }
+        activeEncounter = null;
+    }
+
+    private EncounterDefinition CreateActiveEncounter(IntegrationPlaceDefinition place) =>
+        IsDevelopmentMock ? place.Encounter.CreateDevelopmentCameraRelativeCopy() : place.Encounter;
+
     private void OnDestroy()
     {
+        DestroyRuntimeDevelopmentEncounter();
         if (scanButton != null)
         {
             scanButton.onClick.RemoveListener(RetryVpsScan);
