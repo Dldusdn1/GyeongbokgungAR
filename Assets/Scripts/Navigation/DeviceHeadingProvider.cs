@@ -37,7 +37,9 @@ public sealed class DeviceHeadingProvider : MonoBehaviour
 #if UNITY_EDITOR
         SetReadiness(HeadingReadiness.EditorUnavailable);
 #else
+#if ENABLE_LEGACY_INPUT_MANAGER
         Input.compass.enabled = true;
+#endif
         AndroidRotationVectorHeadingBridge.Start();
         SetReadiness(HeadingReadiness.WaitingForData);
 #endif
@@ -92,7 +94,9 @@ public sealed class DeviceHeadingProvider : MonoBehaviour
     {
 #if !UNITY_EDITOR
         AndroidRotationVectorHeadingBridge.Stop();
+#if ENABLE_LEGACY_INPUT_MANAGER
         Input.compass.enabled = false;
+#endif
         CurrentHeading = default;
         NativeHeading = default;
         UnityCompassHeading = default;
@@ -151,6 +155,7 @@ public sealed class DeviceHeadingProvider : MonoBehaviour
 
     private HeadingSample ReadUnityCompassFallback()
     {
+#if ENABLE_LEGACY_INPUT_MANAGER
         float accuracy = Input.compass.headingAccuracy;
         float trueHeading = Input.compass.trueHeading;
         float magneticHeading = Input.compass.magneticHeading;
@@ -175,6 +180,11 @@ public sealed class DeviceHeadingProvider : MonoBehaviour
             accuracy,
             Time.realtimeSinceStartupAsDouble,
             HeadingSource.UNITY_COMPASS_FALLBACK);
+#else
+        // The fallback remains available in Legacy/Both input configurations.
+        // Input System-only builds must not touch UnityEngine.Input.
+        return default;
+#endif
     }
 
     private void ReportNativeAvailabilityChange(bool available)
