@@ -34,6 +34,10 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
     public PuzzleIntegrationState State { get; private set; } =
         PuzzleIntegrationState.SearchingPlace;
 
+    // Development calibration reads the already-loaded catalog only. It does not
+    // modify selection, progress, or the normal encounter flow.
+    public PlaceCatalog Catalog => catalog;
+
     private void Awake()
     {
         if (scanButton != null)
