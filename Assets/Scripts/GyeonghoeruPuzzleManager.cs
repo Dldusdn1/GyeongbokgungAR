@@ -29,6 +29,7 @@ public class GyeonghoeruPuzzleManager : MonoBehaviour
 
     private Transform arCamera;
     private GameObject currentPattern;
+    private GameObject bronzeDragonInstance;
     
     // 맵 스폰의 기준이 될 절대 좌표 (퍼즐 시작 시점의 위치)
     private Vector3 puzzleCenter; 
@@ -51,6 +52,8 @@ public class GyeonghoeruPuzzleManager : MonoBehaviour
     {
         if (currentCollected >= totalPatternsToCollect) return;
 
+        DestroyOwnedInstance(ref currentPattern);
+
         // 카메라 방향과 무관하게, 중심점을 기준으로 360도 랜덤한 위치를 계산 (맵 전체에 뿌림)
         Vector2 randomCircle = Random.insideUnitCircle.normalized * Random.Range(minRadius, maxRadius);
         
@@ -61,7 +64,17 @@ public class GyeonghoeruPuzzleManager : MonoBehaviour
             puzzleCenter.z + randomCircle.y
         );
 
-        currentPattern = Instantiate(patternPrefab, spawnPos, Quaternion.identity);
+        currentPattern = Instantiate(patternPrefab, spawnPos, Quaternion.identity, transform);
+        currentPattern.SetActive(true);
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        Debug.Log(
+            $"[GyeonghoeruPuzzle] spawned={currentPattern.name}, " +
+            $"activeSelf={currentPattern.activeSelf}, " +
+            $"activeInHierarchy={currentPattern.activeInHierarchy}, " +
+            $"worldPosition={currentPattern.transform.position}",
+            this);
+#endif
     }
 
     void Update()
@@ -102,7 +115,7 @@ public class GyeonghoeruPuzzleManager : MonoBehaviour
 
     void CollectPattern()
     {
-        Destroy(currentPattern);
+        DestroyOwnedInstance(ref currentPattern);
         currentCollected++;
         progressGauge.value = currentCollected;
 
@@ -121,14 +134,43 @@ public class GyeonghoeruPuzzleManager : MonoBehaviour
         Vector3 dragonPos = arCamera.position + (arCamera.forward * dragonSpawnDistance);
         dragonPos.y = arCamera.position.y; 
         
-        GameObject dragon = Instantiate(bronzeDragonPrefab, dragonPos, Quaternion.identity);
+        DestroyOwnedInstance(ref bronzeDragonInstance);
+        bronzeDragonInstance = Instantiate(
+            bronzeDragonPrefab,
+            dragonPos,
+            Quaternion.identity,
+            transform);
         
-        Vector3 lookDir = arCamera.position - dragon.transform.position;
+        Vector3 lookDir = arCamera.position - bronzeDragonInstance.transform.position;
         lookDir.y = 0;
-        dragon.transform.rotation = Quaternion.LookRotation(lookDir);
+        bronzeDragonInstance.transform.rotation = Quaternion.LookRotation(lookDir);
 
         Debug.Log("[시스템] 경회루 퍼즐 클리어. 청동 용이 등장했습니다.");
         onPuzzleCleared?.Invoke();
         missionProgressUI.CompleteGyeonghoeru();
+    }
+
+    private void OnDisable()
+    {
+        DestroyOwnedInstance(ref currentPattern);
+        DestroyOwnedInstance(ref bronzeDragonInstance);
+    }
+
+    private void OnDestroy()
+    {
+        DestroyOwnedInstance(ref currentPattern);
+        DestroyOwnedInstance(ref bronzeDragonInstance);
+    }
+
+    private static void DestroyOwnedInstance(ref GameObject instance)
+    {
+        if (instance == null)
+        {
+            instance = null;
+            return;
+        }
+
+        Destroy(instance);
+        instance = null;
     }
 }

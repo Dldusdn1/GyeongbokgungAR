@@ -2,6 +2,7 @@ using UnityEngine;
 using TMPro;
 using UnityEngine.UI;
 using UnityEngine.Events;
+using UnityEngine.InputSystem;
 using System.Linq; 
 
 public class SajeongjeonManager : MonoBehaviour
@@ -16,10 +17,11 @@ public class SajeongjeonManager : MonoBehaviour
     public string[] correctAnswers = { "앙부일구", "해시계" }; 
     public MissionProgressUI missionProgressUI;
     public UnityEvent onPuzzleCleared;
+    [SerializeField] private bool openPuzzleWhenActivated;
 
     void Start()
     {
-        puzzleCanvas.SetActive(false);
+        puzzleCanvas.SetActive(openPuzzleWhenActivated);
         submitButton.onClick.AddListener(CheckAnswer);
     }
 
@@ -27,10 +29,23 @@ public class SajeongjeonManager : MonoBehaviour
     {
         if (puzzleCanvas.activeSelf) return;
 
-        if (Input.GetMouseButtonDown(0) || (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Began))
+        if (Touchscreen.current != null)
         {
-            Vector2 inputPos = Input.GetMouseButtonDown(0) ? (Vector2)Input.mousePosition : Input.GetTouch(0).position;
-            ProcessTouch(inputPos);
+            var touch = Touchscreen.current.primaryTouch;
+            if (touch.press.isPressed)
+            {
+                if (touch.press.wasPressedThisFrame)
+                {
+                    ProcessTouch(touch.position.ReadValue());
+                }
+
+                return;
+            }
+        }
+
+        if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+        {
+            ProcessTouch(Mouse.current.position.ReadValue());
         }
     }
 
@@ -57,12 +72,19 @@ public class SajeongjeonManager : MonoBehaviour
         //Debug.Log($"입력된 값: [{answerInputField.text}]");
         // 입력값의 앞뒤 공백을 제거
         string input = answerInputField.text.Trim();
+        bool matches = correctAnswers.Contains(input);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        Debug.Log($"[Sajeongjeon DEV] CheckAnswer entered. trimmedInput='{input}', matchesAnswer={matches}", this);
+#endif
 
         // 입력값이 correctAnswers 배열에 포함되어 있는지 확인 (대소문자 구분 없음이 필요하다면 추가 처리 가능)
-        if (correctAnswers.Contains(input))
+        if (matches)
         {
             Debug.Log("[시스템] 정답입니다! 사정전 퍼즐 클리어.");
             puzzleCanvas.SetActive(false);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            Debug.Log("[Sajeongjeon DEV] onPuzzleCleared.Invoke() is about to run.", this);
+#endif
             onPuzzleCleared?.Invoke();
             missionProgressUI.CompleteSajeongjeon();
         }
