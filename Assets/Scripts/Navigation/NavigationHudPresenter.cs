@@ -8,6 +8,7 @@ public sealed class NavigationHudPresenter : MonoBehaviour
 {
     [SerializeField] private NavigationManager navigationManager;
     [SerializeField] private NavigationModeCoordinator coordinator;
+    [SerializeField] private GameObject navigationUiRoot;
     [SerializeField] private TMP_Text destinationText;
     [SerializeField] private TMP_Text distanceText;
     [SerializeField] private TMP_Text gpsStatusText;
@@ -48,6 +49,11 @@ public sealed class NavigationHudPresenter : MonoBehaviour
     {
         bool isNavigating = coordinator != null &&
             coordinator.Mode == IntegrationMode.Navigation;
+
+        if (navigationUiRoot != null && navigationUiRoot.activeSelf != isNavigating)
+        {
+            navigationUiRoot.SetActive(isNavigating);
+        }
 
         SetText(destinationText, isNavigating
             ? $"{navigationManager?.DestinationDisplayName ?? string.Empty}로 이동 중"
