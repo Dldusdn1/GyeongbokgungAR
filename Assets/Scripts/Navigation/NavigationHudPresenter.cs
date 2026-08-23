@@ -8,6 +8,7 @@ public sealed class NavigationHudPresenter : MonoBehaviour
 {
     [SerializeField] private NavigationManager navigationManager;
     [SerializeField] private NavigationModeCoordinator coordinator;
+    [SerializeField] private GameObject mapPanel;
     [SerializeField] private GameObject navigationUiRoot;
     [SerializeField] private TMP_Text destinationText;
     [SerializeField] private TMP_Text distanceText;
@@ -49,10 +50,12 @@ public sealed class NavigationHudPresenter : MonoBehaviour
     {
         bool isNavigating = coordinator != null &&
             coordinator.Mode == IntegrationMode.Navigation;
+        bool mapIsVisible = mapPanel != null && mapPanel.activeSelf;
+        bool showNavigationHud = isNavigating && !mapIsVisible;
 
-        if (navigationUiRoot != null && navigationUiRoot.activeSelf != isNavigating)
+        if (navigationUiRoot != null && navigationUiRoot.activeSelf != showNavigationHud)
         {
-            navigationUiRoot.SetActive(isNavigating);
+            navigationUiRoot.SetActive(showNavigationHud);
         }
 
         SetText(destinationText, isNavigating
