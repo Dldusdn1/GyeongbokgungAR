@@ -13,6 +13,11 @@ public abstract class VpsLocalizationProvider : MonoBehaviour
 
     public abstract void StartLocalization();
 
+    public virtual void ResetToIdle()
+    {
+        ChangeState(VpsLocalizationState.Idle);
+    }
+
     protected void ChangeState(VpsLocalizationState newState)
     {
         if (State == newState)

@@ -1,7 +1,9 @@
 using TMPro;
+using Google.XR.ARCoreExtensions;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
+using UnityEngine.XR.ARSubsystems;
 
 public enum PuzzleIntegrationState
 {
@@ -22,7 +24,9 @@ public enum PuzzleIntegrationExecutionMode
 public enum PuzzleIntegrationLocalizationMode
 {
     Real = 0,
-    DevelopmentMock = 1
+    DevelopmentMock = 1,
+    DevelopmentHomeTerrainTest = 2,
+    DevelopmentFieldSeedWgs84 = 3
 }
 
 public sealed class PuzzleIntegrationFlow : MonoBehaviour
@@ -68,10 +72,19 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
     public PlaceCatalog Catalog => catalog;
     public PuzzleIntegrationLocalizationMode LocalizationMode => localizationMode;
     private bool IsDevelopmentMock => localizationMode == PuzzleIntegrationLocalizationMode.DevelopmentMock;
+    private bool IsDevelopmentHomeTerrainTest =>
+        localizationMode == PuzzleIntegrationLocalizationMode.DevelopmentHomeTerrainTest;
+    private bool IsDevelopmentFieldSeedWgs84 =>
+        localizationMode == PuzzleIntegrationLocalizationMode.DevelopmentFieldSeedWgs84;
     private VpsLocalizationProvider ActiveProvider => IsDevelopmentMock ? developmentMockProvider : vpsProvider;
 
     public bool SetDevelopmentMockLocalization(bool enabled)
     {
+#if DEVELOPMENT_BUILD && GYEONGBOKGUNG_FIELD_SEED_FULL_FLOW
+        localizationMode = PuzzleIntegrationLocalizationMode.DevelopmentFieldSeedWgs84;
+        DebugFlow("[FIELD SEED FULL FLOW] Real/Mock toggle ignored; forced DevelopmentFieldSeedWgs84.");
+        return !enabled;
+#else
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         if (State == PuzzleIntegrationState.VpsScanning || encounterActive) return false;
         VpsLocalizationProvider before = ActiveProvider;
@@ -88,12 +101,40 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
         Debug.LogWarning("[Puzzle Integration] Development Mock is unavailable in release builds.", this);
         return !enabled;
 #endif
+#endif
+    }
+
+    public bool SetDevelopmentFieldSeedWgs84(bool enabled)
+    {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        if (State == PuzzleIntegrationState.VpsScanning || encounterActive) return false;
+        VpsLocalizationProvider before = ActiveProvider;
+        localizationMode = enabled
+            ? PuzzleIntegrationLocalizationMode.DevelopmentFieldSeedWgs84
+            : PuzzleIntegrationLocalizationMode.Real;
+        if (isActiveAndEnabled)
+        {
+            if (before != null) before.StateChanged -= HandleVpsStateChanged;
+            if (ActiveProvider != null) ActiveProvider.StateChanged += HandleVpsStateChanged;
+        }
+        DebugFlow($"[FIELD SEED FULL FLOW] mode={(enabled ? "DevelopmentFieldSeedWgs84" : "Real")}");
+        return true;
+#else
+        localizationMode = PuzzleIntegrationLocalizationMode.Real;
+        return !enabled;
+#endif
     }
 
     private void Awake()
     {
 #if !UNITY_EDITOR && !DEVELOPMENT_BUILD
         localizationMode = PuzzleIntegrationLocalizationMode.Real;
+#endif
+#if DEVELOPMENT_BUILD && GYEONGBOKGUNG_FIELD_SEED_FULL_FLOW
+        localizationMode = PuzzleIntegrationLocalizationMode.DevelopmentFieldSeedWgs84;
+        Debug.Log("[FIELD SEED FULL FLOW] build marker=FULL_FLOW_SEED_V1", this);
+        Debug.Log("[FIELD SEED FULL FLOW] forced mode=DevelopmentFieldSeedWgs84", this);
+        Debug.Log("[FIELD SEED FULL FLOW] provider=ArCoreVpsLocalizer", this);
 #endif
         if (scanButton != null)
         {
@@ -185,7 +226,9 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
     /// </summary>
     public bool PrepareAndStartVpsScan(string placeId)
     {
-        string rejectCondition = GetPrepareAndStartRejectCondition();
+        string rejectCondition = IsDevelopmentHomeTerrainTest
+            ? GetHomeTerrainPrepareRejectCondition()
+            : GetPrepareAndStartRejectCondition();
         if (rejectCondition != null)
         {
             LogScanRejected(placeId, rejectCondition);
@@ -206,7 +249,9 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
             return false;
         }
 
-        bool scanStarted = BeginVpsScan();
+        bool scanStarted = IsDevelopmentHomeTerrainTest
+            ? BeginHomeTerrainEncounter()
+            : BeginVpsScan();
         DebugFlow($"Automatic VPS scan request result={scanStarted}, state={State}");
         return scanStarted;
     }
@@ -230,10 +275,12 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
         }
 
         selectedPlace = place;
-        DebugFlow($"Selected placeId={place.PlaceId}, mock={IsDevelopmentMock}");
+        DebugFlow($"Selected placeId={place.PlaceId}, mode={localizationMode}");
         DestroyRuntimeDevelopmentEncounter();
-        activeEncounter = CreateActiveEncounter(place);
-        if (activeEncounter == null) return false;
+        activeEncounter = IsDevelopmentHomeTerrainTest || IsDevelopmentFieldSeedWgs84
+            ? null
+            : CreateActiveEncounter(place);
+        if (!IsDevelopmentHomeTerrainTest && !IsDevelopmentFieldSeedWgs84 && activeEncounter == null) return false;
         encounterController.SetEncounter(activeEncounter);
         State = PuzzleIntegrationState.Arrived;
         DebugFlow($"Flow state -> {State}");
@@ -266,13 +313,73 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
     public void RetryVpsScan()
     {
         DebugFlow($"Retry requested, state={State}, selected={selectedPlace?.PlaceId}");
-        if (selectedPlace != null && activeEncounter == null)
+        if (IsDevelopmentHomeTerrainTest)
+        {
+            BeginHomeTerrainEncounter();
+            return;
+        }
+
+        if (!IsDevelopmentHomeTerrainTest && selectedPlace != null && activeEncounter == null)
         {
             activeEncounter = CreateActiveEncounter(selectedPlace);
             if (activeEncounter == null) return;
             encounterController.SetEncounter(activeEncounter);
         }
         BeginVpsScan();
+    }
+
+    private bool BeginHomeTerrainEncounter()
+    {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        if (selectedPlace == null)
+        {
+            DebugFlow("[HOME Terrain] Start rejected: selected place is null.");
+            return false;
+        }
+
+        if (encounterActive || State == PuzzleIntegrationState.EncounterPlaying)
+        {
+            DebugFlow("[HOME Terrain] Start rejected: an encounter is already active.");
+            return false;
+        }
+
+        if (State == PuzzleIntegrationState.VpsScanning)
+        {
+            DebugFlow("[HOME Terrain] Start rejected: Terrain resolve is already in progress.");
+            return false;
+        }
+
+        State = PuzzleIntegrationState.VpsScanning;
+        SetScanButtonVisible(true, false);
+        SetStatus("HOME Terrain: Earth Tracking 및 정확도 확인 중");
+        DebugFlow(
+            $"[HOME Terrain] Begin current-pose Terrain encounter. " +
+            $"placeId={selectedPlace.PlaceId}, mode={localizationMode}, " +
+            "source=AREarthManager.CameraGeospatialPose");
+        ScanStarted?.Invoke();
+
+        if (!TryCreateHomeTerrainEncounter())
+        {
+            State = PuzzleIntegrationState.Arrived;
+            SetScanButtonVisible(true, true);
+            SetStatus("HOME Terrain: Earth Tracking/정확도 조건을 충족하지 못했습니다.");
+            DebugFlow("[HOME Terrain] Runtime EncounterDefinition creation failed; no Terrain resolve requested.");
+            LocalizationFailed?.Invoke();
+            return false;
+        }
+
+        encounterController.SetEncounter(activeEncounter);
+        DebugFlow(
+            $"[HOME Terrain] EncounterController.StartEncounter requested. " +
+            $"placementMode={activeEncounter.PlacementMode}, " +
+            $"anchorType={activeEncounter.GeospatialAnchorType}, " +
+            $"lat={activeEncounter.Latitude:F7}, lon={activeEncounter.Longitude:F7}, " +
+            $"altitudeAboveSurface={activeEncounter.AltitudeAboveSurface:F2}");
+        encounterController.StartEncounter();
+        return true;
+#else
+        return false;
+#endif
     }
 
     private bool BeginVpsScan()
@@ -301,6 +408,12 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
     private void HandleVpsStateChanged(VpsLocalizationState state)
     {
         DebugFlow($"Localizer state changed: {state}, flow state={State}.");
+
+        if (IsDevelopmentHomeTerrainTest)
+        {
+            DebugFlow($"[HOME Terrain] Provider state ignored; HOME mode does not start VPS localization. state={state}");
+            return;
+        }
 
         switch (state)
         {
@@ -369,7 +482,143 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
             ClearEncounter("Stale puzzle content before localized encounter start");
         }
 
+        if (IsDevelopmentHomeTerrainTest)
+        {
+            if (!TryCreateHomeTerrainEncounter())
+            {
+                State = PuzzleIntegrationState.Arrived;
+                SetScanButtonVisible(true, true);
+                SetStatus("HOME Terrain resolve 준비 실패. 상태를 확인하고 다시 시도하세요.");
+                LocalizationFailed?.Invoke();
+                return;
+            }
+
+            encounterController.SetEncounter(activeEncounter);
+        }
+
+        if (IsDevelopmentFieldSeedWgs84)
+        {
+            if (!TryCreateDevelopmentFieldSeedEncounter())
+            {
+                State = PuzzleIntegrationState.Arrived;
+                SetScanButtonVisible(true, true);
+                SetStatus("FIELD SEED WGS84: runtime EncounterDefinition 생성 실패");
+                LocalizationFailed?.Invoke();
+                return;
+            }
+
+            encounterController.SetEncounter(activeEncounter);
+            DebugFlow(
+                $"[FIELD SEED FULL FLOW] build marker=FULL_FLOW_SEED_V1, " +
+                $"placeId={selectedPlace.PlaceId}, VPS Localized=true, " +
+                $"seedLat={activeEncounter.Latitude:F7}, seedLon={activeEncounter.Longitude:F7}, " +
+                $"liveWgs84Altitude={activeEncounter.Altitude:F3}, " +
+                $"placementMode={activeEncounter.PlacementMode}, anchorType={activeEncounter.GeospatialAnchorType}");
+        }
+
         encounterController.StartEncounter();
+    }
+
+    private bool TryCreateDevelopmentFieldSeedEncounter()
+    {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        if (selectedPlace?.Encounter == null) return false;
+        AREarthManager earthManager = FindFirstObjectByType<AREarthManager>();
+        if (earthManager == null || earthManager.EarthState != EarthState.Enabled ||
+            earthManager.EarthTrackingState != TrackingState.Tracking)
+        {
+            DebugFlow("[FIELD SEED FULL FLOW] Earth tracking is not ready.");
+            return false;
+        }
+
+        if (!TryGetDevelopmentSeed(selectedPlace.PlaceId, out double latitude, out double longitude, out float yaw))
+        {
+            DebugFlow($"[FIELD SEED FULL FLOW] Seed is missing for placeId={selectedPlace.PlaceId}");
+            return false;
+        }
+
+        GeospatialPose pose = earthManager.CameraGeospatialPose;
+        activeEncounter = selectedPlace.Encounter.CreateDevelopmentFieldSeedWgs84Copy(
+            latitude, longitude, pose.Altitude, Quaternion.Euler(0f, yaw, 0f));
+        return activeEncounter != null;
+#else
+        return false;
+#endif
+    }
+
+    private static bool TryGetDevelopmentSeed(string placeId, out double latitude, out double longitude, out float yaw)
+    {
+        latitude = longitude = 0d;
+        yaw = 0f;
+        switch (placeId)
+        {
+            case "GEUNJEONGJEON": latitude = 37.578396d; longitude = 126.976990d; yaw = 62.9f; return true;
+            case "SAJEONGJEON": latitude = 37.579002d; longitude = 126.977020d; yaw = 6.7f; return true;
+            case "GYEONGHOERU": latitude = 37.579151d; longitude = 126.976074d; yaw = 357.4f; return true;
+            default: return false;
+        }
+    }
+
+    private bool TryCreateHomeTerrainEncounter()
+    {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        if (selectedPlace?.Encounter == null)
+        {
+            DebugFlow("HOME Terrain runtime copy rejected: selected EncounterDefinition is null.");
+            SetStatus("[HOME Terrain] EncounterDefinition을 찾을 수 없습니다.");
+            return false;
+        }
+
+        AREarthManager earthManager = FindFirstObjectByType<AREarthManager>();
+        if (earthManager == null)
+        {
+            DebugFlow("HOME Terrain runtime copy rejected: AREarthManager is missing.");
+            SetStatus("[HOME Terrain] AREarthManager가 없습니다.");
+            return false;
+        }
+
+        if (earthManager.EarthState != EarthState.Enabled ||
+            earthManager.EarthTrackingState != TrackingState.Tracking)
+        {
+            DebugFlow(
+                $"HOME Terrain runtime copy rejected: EarthState={earthManager.EarthState}, " +
+                $"EarthTrackingState={earthManager.EarthTrackingState}.");
+            SetStatus(
+                $"[HOME Terrain] EarthState={earthManager.EarthState}, " +
+                $"EarthTrackingState={earthManager.EarthTrackingState}");
+            return false;
+        }
+
+        GeospatialPose pose = earthManager.CameraGeospatialPose;
+        if (double.IsNaN(pose.Latitude) || double.IsNaN(pose.Longitude) ||
+            double.IsInfinity(pose.Latitude) || double.IsInfinity(pose.Longitude))
+        {
+            DebugFlow("HOME Terrain runtime copy rejected: CameraGeospatialPose coordinates are invalid.");
+            SetStatus("[HOME Terrain] CameraGeospatialPose 좌표가 유효하지 않습니다.");
+            return false;
+        }
+
+        activeEncounter = selectedPlace.Encounter.CreateDevelopmentHomeTerrainCopy(pose);
+        if (activeEncounter == null)
+        {
+            DebugFlow("HOME Terrain runtime copy creation returned null.");
+            return false;
+        }
+
+        DebugFlow(
+            $"HOME_TERRAIN_TEST runtime definition created from CameraGeospatialPose. " +
+            $"placeId={selectedPlace.PlaceId}, source=AREarthManager.CameraGeospatialPose, " +
+            $"latitude={pose.Latitude:F7}, longitude={pose.Longitude:F7}, " +
+            $"altitudeAboveSurface=0, eunYaw={pose.EunRotation.eulerAngles.y:F2}, " +
+            $"placementMode={activeEncounter.PlacementMode}, anchorType={activeEncounter.GeospatialAnchorType}");
+        SetStatus(
+            $"[HOME Terrain] 현재 위치 Anchor 요청 준비 완료\n" +
+            $"Lat {pose.Latitude:F7}, Lon {pose.Longitude:F7}, " +
+            $"Earth {earthManager.EarthState}/{earthManager.EarthTrackingState}");
+        return true;
+#else
+        return false;
+#endif
     }
 
     /// <summary>
@@ -430,6 +679,12 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
         SetScanButtonVisible(false, false);
         SetReturnButtonVisible(false, false);
         SetDevelopmentExitVisible(IsDevelopmentMock);
+        if (IsDevelopmentFieldSeedWgs84)
+        {
+            DebugFlow($"[FIELD SEED FULL FLOW] content 생성; placeId={selectedPlace.PlaceId}, " +
+                $"runtimePlacement={activeEncounter?.PlacementMode}, anchorType={activeEncounter?.GeospatialAnchorType}");
+            SetDevelopmentExitVisible(true);
+        }
         SetStatus($"{selectedPlace.DisplayName} puzzle started.");
     }
 
@@ -443,7 +698,12 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
         State = PuzzleIntegrationState.Arrived;
         DebugFlow($"Flow state -> {State}; encounter start failed: {reason}");
         SetScanButtonVisible(true, true);
-        if (reason.Contains("Camera-relative placement is unavailable"))
+        if (IsDevelopmentHomeTerrainTest)
+        {
+            SetStatus($"[HOME Terrain] Terrain resolve 실패: {reason}");
+            DebugFlow($"[HOME Terrain] Terrain resolve failed; anchor/content cleanup requested. reason={reason}");
+        }
+        else if (reason.Contains("Camera-relative placement is unavailable"))
         {
             SetStatus("이 장소의 고정 AR 배치 좌표가 아직 설정되지 않았습니다.");
         }
@@ -470,9 +730,9 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
 
         State = PuzzleIntegrationState.EncounterCompleted;
         DebugFlow($"Flow state -> {State}; lifecycle Completed received.");
-        if (IsDevelopmentMock)
+        if (IsDevelopmentMock || IsDevelopmentFieldSeedWgs84)
         {
-            DebugFlow($"Development Mock completed {selectedPlace.PlaceId}; MarkCompleted skipped.");
+            DebugFlow($"[FIELD SEED FULL FLOW] lifecycle 완료; MarkCompleted skipped. placeId={selectedPlace.PlaceId}");
         }
         else
         {
@@ -512,6 +772,7 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
             // Subscribers synchronously restore the Test_AR_UI. Reset only after
             // that handoff so the next destination starts from a clean state.
             EncounterFlowCompleted?.Invoke();
+            DebugFlow("[FIELD SEED FULL FLOW] 지도 복귀; ClearEncounter reason=Lifecycle Completed received");
             ResetToIdle("Embedded encounter completed and UI return finished");
         }
         else if (IsDevelopmentMock)
@@ -548,6 +809,16 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
         return null;
     }
 
+    private string GetHomeTerrainPrepareRejectCondition()
+    {
+        if (State == PuzzleIntegrationState.VpsScanning) return "flow is already VpsScanning";
+        if (State == PuzzleIntegrationState.EncounterPlaying) return "flow is EncounterPlaying";
+        if (State == PuzzleIntegrationState.EncounterPaused) return "flow is EncounterPaused";
+        if (State == PuzzleIntegrationState.EncounterCompleted) return "flow is EncounterCompleted";
+        if (encounterActive) return "encounterActive is true";
+        return null;
+    }
+
     private void LogScanRejected(string placeId, string condition)
     {
         DebugFlow(
@@ -560,6 +831,10 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
     private void ClearEncounter(string reason)
     {
         DebugFlow($"ClearEncounter requested. reason={reason}");
+        if (IsDevelopmentFieldSeedWgs84)
+        {
+            DebugFlow($"[FIELD SEED FULL FLOW] ClearEncounter reason={reason}");
+        }
         encounterController?.ClearEncounter();
     }
 
@@ -582,6 +857,10 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
         SetScanButtonVisible(false, false);
         SetDevelopmentExitVisible(false);
         developmentMockProvider?.CancelAndReset(reason);
+        if (IsDevelopmentFieldSeedWgs84)
+        {
+            ActiveProvider?.ResetToIdle();
+        }
         DebugFlow(
             $"Flow reset to idle. reason={reason}, provider State={ActiveProvider?.State.ToString() ?? "null"}, " +
             "selectedPlace=null, activeEncounter=null, encounterActive=false");
@@ -613,8 +892,9 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
     {
         if (developmentExitButton == null) return;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-        developmentExitButton.gameObject.SetActive(visible && IsDevelopmentMock);
-        developmentExitButton.interactable = visible && IsDevelopmentMock;
+        bool fieldSeed = localizationMode == PuzzleIntegrationLocalizationMode.DevelopmentFieldSeedWgs84;
+        developmentExitButton.gameObject.SetActive(visible && (IsDevelopmentMock || fieldSeed));
+        developmentExitButton.interactable = visible && (IsDevelopmentMock || fieldSeed);
 #else
         developmentExitButton.gameObject.SetActive(false);
 #endif
@@ -623,7 +903,7 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
     public void EndDevelopmentTest()
     {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-        if (!IsDevelopmentMock)
+        if (!IsDevelopmentMock && !IsDevelopmentFieldSeedWgs84)
         {
             DebugFlow("Development test exit ignored because localization mode is Real.");
             return;

@@ -1,3 +1,4 @@
+using Google.XR.ARCoreExtensions;
 using UnityEngine;
 
 public enum EncounterType
@@ -152,6 +153,55 @@ public sealed class EncounterDefinition : ScriptableObject
         Debug.LogError(
             "[Encounter] Development camera-relative copies are unavailable in release builds.",
             this);
+        return null;
+#endif
+    }
+
+    /// <summary>
+    /// Creates an unsaved HOME Terrain development copy using the device's
+    /// current ARCore geospatial pose. The source asset is never modified.
+    /// </summary>
+    public EncounterDefinition CreateDevelopmentHomeTerrainCopy(GeospatialPose pose)
+    {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        EncounterDefinition copy = Instantiate(this);
+        copy.name = $"{name} (HOME Terrain Runtime Copy)";
+        copy.placementMode = EncounterPlacementMode.GeospatialFixed;
+        copy.geospatialAnchorType = GeospatialAnchorType.Terrain;
+        copy.latitude = pose.Latitude;
+        copy.longitude = pose.Longitude;
+        copy.altitudeAboveSurface = 0d;
+        copy.eunRotationEuler = pose.EunRotation.eulerAngles;
+        return copy;
+#else
+        Debug.LogError(
+            "[Encounter] HOME Terrain development copies are unavailable in release builds.",
+            this);
+        return null;
+#endif
+    }
+
+    public EncounterDefinition CreateDevelopmentFieldSeedWgs84Copy(
+        double seedLatitude,
+        double seedLongitude,
+        double liveAltitude,
+        Quaternion seedEunRotation)
+    {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        EncounterDefinition copy = Instantiate(this);
+        copy.name = $"{name} (FIELD Seed WGS84 Runtime Copy)";
+        copy.placementMode = EncounterPlacementMode.GeospatialFixed;
+        copy.geospatialAnchorType = GeospatialAnchorType.Wgs84;
+        copy.latitude = seedLatitude;
+        copy.longitude = seedLongitude;
+        copy.altitude = liveAltitude;
+        copy.altitudeAboveSurface = 0d;
+        copy.eunRotationEuler = seedEunRotation.eulerAngles;
+        copy.positionOffset = Vector3.zero;
+        copy.rotationOffset = Vector3.zero;
+        copy.scaleMultiplier = Vector3.one;
+        return copy;
+#else
         return null;
 #endif
     }
