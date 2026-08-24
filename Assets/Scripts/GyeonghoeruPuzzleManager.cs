@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.Events;
+using UnityEngine.InputSystem;
 
 public class GyeonghoeruPuzzleManager : MonoBehaviour
 {
@@ -86,16 +87,19 @@ public class GyeonghoeruPuzzleManager : MonoBehaviour
             currentPattern.transform.rotation = Quaternion.LookRotation(lookDir);
         }
 
-        #if UNITY_EDITOR
-        if (Input.GetMouseButtonDown(0))
+        if (Touchscreen.current != null)
         {
-            ProcessInput(Input.mousePosition);
+            var touch = Touchscreen.current.primaryTouch;
+            if (touch.press.wasPressedThisFrame)
+            {
+                ProcessInput(touch.position.ReadValue());
+                return;
+            }
         }
-        #endif
 
-        if (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Began)
+        if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
         {
-            ProcessInput(Input.GetTouch(0).position);
+            ProcessInput(Mouse.current.position.ReadValue());
         }
     }
 
