@@ -49190,7 +49190,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 44f583f2eab812b47a1125a1179ba9c1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpatialRAGClient
-  serverUrl: https://guitar-context-acute-within.trycloudflare.com/query-spatial
+  serverUrl: https://unmalevolent-ira-unsweltered.ngrok-free.dev/query-spatial
   latitude: 37.57917
   longitude: 126.97694
   accuracyMeters: 12.5
