@@ -1,4 +1,6 @@
+using System;
 using UnityEngine;
+using UnityEngine.UI;
 
 // Integration boundary for Phase 7A. It intentionally stops at ArrivalReady:
 // no VPS, AR lifecycle, or puzzle code is called here.
@@ -6,15 +8,21 @@ public sealed class NavigationModeCoordinator : MonoBehaviour
 {
     [SerializeField] private NavigationManager navigationManager;
     [SerializeField] private GameObject navigationPresentationRoot;
+    [SerializeField] private Button debugArrivalButton;
 
     public IntegrationMode Mode { get; private set; } = IntegrationMode.Idle;
     public string ArrivedDestinationPlaceId { get; private set; }
     public NavigationTarget ActiveTarget { get; private set; }
 
+    // Raised once when a compass-navigation target reaches its arrival radius.
+    // VPS/puzzle code subscribes through a bridge rather than being coupled here.
+    public event Action<string> ArrivalReady;
+
     private void Awake()
     {
         navigationManager ??= FindFirstObjectByType<NavigationManager>();
         SetNavigationPresentationVisible(false);
+        RefreshDebugArrivalButton();
     }
 
     private void OnEnable()
@@ -76,6 +84,43 @@ public sealed class NavigationModeCoordinator : MonoBehaviour
         SetMode(IntegrationMode.Idle);
     }
 
+    /// <summary>
+    /// Development-only arrival trigger for the currently selected compass destination.
+    /// It deliberately reuses the normal destination-reached handler.
+    /// </summary>
+    public void DebugArriveAtSelectedDestination()
+    {
+#if !(UNITY_EDITOR || DEVELOPMENT_BUILD)
+        return;
+#else
+        if (!Application.isEditor && !Debug.isDebugBuild)
+        {
+            return;
+        }
+
+        if (Mode != IntegrationMode.Navigation)
+        {
+            Debug.LogWarning("[Navigation] Debug arrival ignored: navigation is not active.", this);
+            return;
+        }
+
+        if (ActiveTarget == null)
+        {
+            Debug.LogWarning("[Navigation] Debug arrival ignored: active target is missing.", this);
+            return;
+        }
+
+        string destinationPlaceId = ActiveTarget.DestinationPlaceId;
+        if (string.IsNullOrWhiteSpace(destinationPlaceId))
+        {
+            Debug.LogWarning("[Navigation] Debug arrival ignored: destination place ID is missing.", this);
+            return;
+        }
+
+        HandleDestinationReached(destinationPlaceId);
+#endif
+    }
+
     private void HandleDestinationReached(string destinationPlaceId)
     {
         if (Mode != IntegrationMode.Navigation)
@@ -89,12 +134,31 @@ public sealed class NavigationModeCoordinator : MonoBehaviour
         ActiveTarget = null;
         navigationManager?.CancelNavigation();
         SetMode(IntegrationMode.ArrivalReady);
+        ArrivalReady?.Invoke(destinationPlaceId);
     }
 
     private void SetMode(IntegrationMode nextMode)
     {
         Mode = nextMode;
         SetNavigationPresentationVisible(nextMode == IntegrationMode.Navigation);
+        RefreshDebugArrivalButton();
+    }
+
+    private void RefreshDebugArrivalButton()
+    {
+        if (debugArrivalButton == null)
+        {
+            return;
+        }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        debugArrivalButton.gameObject.SetActive(true);
+        debugArrivalButton.interactable = Mode == IntegrationMode.Navigation &&
+                                          ActiveTarget != null &&
+                                          !string.IsNullOrWhiteSpace(ActiveTarget.DestinationPlaceId);
+#else
+        debugArrivalButton.gameObject.SetActive(false);
+#endif
     }
 
     private void SetNavigationPresentationVisible(bool isVisible)

@@ -117,6 +117,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: SajeongjeonManager
       objectReference: {fileID: 0}
+    - target: {fileID: 4102683579883468360, guid: 9581aef22f54e4b4fb0c675ba9e2937b, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -181,6 +185,18 @@ PrefabInstance:
     - target: {fileID: 8012113854453700296, guid: b19b1ec8f65e27e40b2de251d5837c73, type: 3}
       propertyPath: m_SizeDelta.y
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8012113854453700296, guid: b19b1ec8f65e27e40b2de251d5837c73, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8012113854453700296, guid: b19b1ec8f65e27e40b2de251d5837c73, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8012113854453700296, guid: b19b1ec8f65e27e40b2de251d5837c73, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 8012113854453700296, guid: b19b1ec8f65e27e40b2de251d5837c73, type: 3}
       propertyPath: m_LocalPosition.x
@@ -318,6 +334,10 @@ PrefabInstance:
     - target: {fileID: 5158735975708764525, guid: 6a36eedb98f6f434f8d703448e7ba627, type: 3}
       propertyPath: m_Name
       value: Book
+      objectReference: {fileID: 0}
+    - target: {fileID: 5158735975708764525, guid: 6a36eedb98f6f434f8d703448e7ba627, type: 3}
+      propertyPath: m_IsActive
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 5158735975708764525, guid: 6a36eedb98f6f434f8d703448e7ba627, type: 3}
       propertyPath: m_TagString

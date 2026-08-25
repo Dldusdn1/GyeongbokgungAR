@@ -1,63 +1,24 @@
+using TMPro;
 using UnityEngine;
-using UnityEngine.SceneManagement;
-using UnityEngine.UI;
 
 /// <summary>
-/// Connects the existing MapPanel place cards to the shared navigation pipeline.
-/// Place coordinates stay exclusively in PlaceCatalog.
+/// Serialized bridge from MapPanel destination cards to the existing camera HUD.
 /// </summary>
 public sealed class MapPanelNavigationBridge : MonoBehaviour
 {
-    private const string SceneName = "Test_UI_StartScene";
+    [SerializeField] private NavigationManager navigationManager;
+    [SerializeField] private NavigationModeCoordinator coordinator;
+    [SerializeField] private GameObject mapPanel;
+    [SerializeField] private GameObject mainPanel;
+    [SerializeField] private TMP_Text failureText;
 
-    private NavigationManager navigationManager;
-    private NavigationModeCoordinator coordinator;
-
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    private static void CreateForMapScene()
-    {
-        if (SceneManager.GetActiveScene().name != SceneName ||
-            FindFirstObjectByType<MapPanelNavigationBridge>() != null)
-        {
-            return;
-        }
-
-        new GameObject(nameof(MapPanelNavigationBridge))
-            .AddComponent<MapPanelNavigationBridge>();
-    }
-
-    private void Awake()
-    {
-        navigationManager = FindFirstObjectByType<NavigationManager>();
-        coordinator = FindFirstObjectByType<NavigationModeCoordinator>();
-        Bind("Text_GeunjeongjeonDistance", "GEUNJEONGJEON");
-        Bind("Text_SajeongjeonDistance", "SAJEONGJEON");
-        Bind("Text_GyeonghoeruDistance", "GYEONGHOERU");
-    }
-
-    private void Bind(string distanceTextName, string placeId)
-    {
-        GameObject textObject = FindSceneObject(distanceTextName);
-        Button button = textObject != null
-            ? textObject.GetComponentInParent<Button>()
-            : null;
-
-        if (button != null)
-        {
-            button.onClick.AddListener(() => BeginNavigation(placeId));
-        }
-        else
-        {
-            Debug.LogWarning($"[Map Navigation] Button for '{placeId}' was not found.", this);
-        }
-    }
-
-    private void BeginNavigation(string placeId)
+    /// <summary>Serialized directly into each destination card Button.OnClick.</summary>
+    public void SelectDestination(string placeId)
     {
         IntegrationPlaceDefinition place = FindPlace(placeId);
         if (place == null || coordinator == null)
         {
-            Debug.LogWarning($"[Map Navigation] Cannot start '{placeId}'.", this);
+            ShowFailure("내비게이션을 시작할 수 없습니다. 위치와 센서를 확인해 주세요.");
             return;
         }
 
@@ -67,48 +28,31 @@ public sealed class MapPanelNavigationBridge : MonoBehaviour
             place.Latitude,
             place.Longitude,
             place.EnterRadiusMeters);
-        coordinator.BeginCompassNavigation(
-            NavigationTarget.CreateDirectDestination(place.PlaceId, waypoint));
+
+        if (!coordinator.BeginCompassNavigation(NavigationTarget.CreateDirectDestination(place.PlaceId, waypoint)))
+        {
+            ShowFailure("내비게이션을 시작할 수 없습니다. 위치와 센서를 확인해 주세요.");
+            return;
+        }
+
+        // NavigationHudPresenter owns the serialized destination, distance,
+        // status, and arrow objects. This only returns to the camera screen.
+        if (mapPanel != null) mapPanel.SetActive(false);
+        if (mainPanel != null) mainPanel.SetActive(true);
     }
 
     private IntegrationPlaceDefinition FindPlace(string placeId)
     {
-        if (navigationManager?.PlaceCatalog?.Places == null)
-        {
-            return null;
-        }
-
+        if (navigationManager?.PlaceCatalog?.Places == null) return null;
         foreach (IntegrationPlaceDefinition place in navigationManager.PlaceCatalog.Places)
         {
-            if (place != null && place.PlaceId == placeId)
-            {
-                return place;
-            }
+            if (place != null && place.PlaceId == placeId) return place;
         }
-
         return null;
     }
 
-    private static GameObject FindSceneObject(string name)
+    private void ShowFailure(string message)
     {
-        foreach (GameObject root in SceneManager.GetActiveScene().GetRootGameObjects())
-        {
-            Transform found = FindRecursive(root.transform, name);
-            if (found != null) return found.gameObject;
-        }
-
-        return null;
-    }
-
-    private static Transform FindRecursive(Transform current, string name)
-    {
-        if (current.name == name) return current;
-        for (int index = 0; index < current.childCount; index++)
-        {
-            Transform found = FindRecursive(current.GetChild(index), name);
-            if (found != null) return found;
-        }
-
-        return null;
+        if (failureText != null) failureText.text = message;
     }
 }

@@ -31,9 +31,14 @@ public sealed class ArCoreVpsLocalizer : VpsLocalizationProvider
 
     private Coroutine localizationCoroutine;
     private VpsAvailabilityPromise vpsPromise;
+    private float lastAccuracyLogTime = float.NegativeInfinity;
+    private double lastLoggedHorizontalAccuracy;
+    private double lastLoggedYawAccuracy;
+    private bool hasLoggedAccuracy;
 
     public override void StartLocalization()
     {
+        ResetAccuracyLogThrottle();
 #if UNITY_EDITOR
         if (!forceDebugLocalization)
         {
@@ -345,13 +350,16 @@ public sealed class ArCoreVpsLocalizer : VpsLocalizationProvider
                     yield break;
                 }
 
-                Debug.Log(
-                    "[ARCore VPS] Tracking, but accuracy " +
-                    "is not sufficient yet. " +
-                    $"Horizontal={pose.HorizontalAccuracy:F2}m, " +
-                    $"Yaw={pose.OrientationYawAccuracy:F2}deg",
-                    this
-                );
+                if (ShouldLogAccuracy(pose.HorizontalAccuracy, pose.OrientationYawAccuracy))
+                {
+                    Debug.Log(
+                        "[ARCore VPS] Tracking, but accuracy " +
+                        "is not sufficient yet. " +
+                        $"Horizontal={pose.HorizontalAccuracy:F2}m, " +
+                        $"Yaw={pose.OrientationYawAccuracy:F2}deg",
+                        this
+                    );
+                }
             }
 
             elapsed += Time.deltaTime;
@@ -400,6 +408,7 @@ public sealed class ArCoreVpsLocalizer : VpsLocalizationProvider
 
     private void OnDisable()
     {
+        ResetAccuracyLogThrottle();
         if (vpsPromise != null &&
             vpsPromise.State ==
                 PromiseState.Pending)
@@ -415,5 +424,50 @@ public sealed class ArCoreVpsLocalizer : VpsLocalizationProvider
 
             localizationCoroutine = null;
         }
+    }
+
+    public override void ResetToIdle()
+    {
+        ResetAccuracyLogThrottle();
+        if (vpsPromise != null && vpsPromise.State == PromiseState.Pending)
+        {
+            vpsPromise.Cancel();
+        }
+
+        if (localizationCoroutine != null)
+        {
+            StopCoroutine(localizationCoroutine);
+            localizationCoroutine = null;
+        }
+
+        vpsPromise = null;
+        base.ResetToIdle();
+    }
+
+    private void ResetAccuracyLogThrottle()
+    {
+        lastAccuracyLogTime = float.NegativeInfinity;
+        lastLoggedHorizontalAccuracy = 0f;
+        lastLoggedYawAccuracy = 0f;
+        hasLoggedAccuracy = false;
+    }
+
+    private bool ShouldLogAccuracy(double horizontalAccuracy, double yawAccuracy)
+    {
+        float now = Time.unscaledTime;
+        bool changedEnough = !hasLoggedAccuracy ||
+            System.Math.Abs(horizontalAccuracy - lastLoggedHorizontalAccuracy) >= 1d ||
+            System.Math.Abs(yawAccuracy - lastLoggedYawAccuracy) >= 1d;
+        bool intervalElapsed = now - lastAccuracyLogTime >= 1f;
+        if (!changedEnough && !intervalElapsed)
+        {
+            return false;
+        }
+
+        lastAccuracyLogTime = now;
+        lastLoggedHorizontalAccuracy = horizontalAccuracy;
+        lastLoggedYawAccuracy = yawAccuracy;
+        hasLoggedAccuracy = true;
+        return true;
     }
 }
