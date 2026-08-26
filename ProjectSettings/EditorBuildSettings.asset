@@ -6,9 +6,29 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/Test_Scene/Test_AR_UI.unity
+    guid: f11c1b7ee91ccf74aafda9f28d25cac7
+  - enabled: 1
+    path: Assets/Scenes/VpsPuzzleIntegration.unity
+    guid: e257060bd223466aa9f5cc2bc64b8585
+  - enabled: 1
+    path: Assets/Scenes/FieldDebug.unity
+    guid: 1d390eeac3336d641ad07ff1ada91e6b
+  - enabled: 0
     path: Assets/Scenes/SampleScene.unity
     guid: 99c9720ab356a0642a771bea13969a05
+  - enabled: 0
+    path: Assets/Scenes/Test_Scene/Test_UI_StartScene.unity
+    guid: 34c7b1c9d06fb4c4687b7522a2b1a22d
+  - enabled: 0
+    path: Assets/Scenes/Test_Scene/Test_UI_Main.unity
+    guid: 5cb3924950fab754e8be9a6c5fa8e8f6
   m_configObjects:
+    UnityEditor.XR.ARCore.ARCoreSettings: {fileID: 11400000, guid: 516b6b934543e69448d6733f7c262e2f, type: 2}
+    UnityEditor.XR.ARKit.ARKitSettings: {fileID: 11400000, guid: 483687f6afc546c49b4301c82d22d703, type: 2}
+    com.unity.addressableassets: {fileID: 11400000, guid: 0b77edd85ef63f841bce17da619ae717, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
-    com.unity.xr.management.loader_settings: {fileID: 11400000, guid: d43d2a695472e804f9f2b96aa67e4bd9, type: 2}
+    com.unity.localization.settings: {fileID: 11400000, guid: 041b3c55f911bf542a2624e4958f09d7, type: 2}
+    com.unity.xr.arfoundation.simulation_settings: {fileID: 11400000, guid: d230a26735abf7a429136a61ace43f5c, type: 2}
+    com.unity.xr.management.loader_settings: {fileID: 11400000, guid: 1c54ebe05bad44743adb089a70ca2a6f, type: 2}
   m_UseUCBPForAssetBundles: 0

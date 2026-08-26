@@ -1,3 +1,4 @@
+using System;
 using TMPro;
 using UnityEngine;
 
@@ -9,9 +10,26 @@ public class PlaceDetector : MonoBehaviour
     [Header("UI")]
     [SerializeField] private TMP_Text resultText;
 
+    public event Action<PlaceData> PlaceEntered;
+    public event Action<PlaceData> PlaceExited;
+
+    public bool IsInsidePlace { get; private set; }
+
+    private bool debugPlaceOverride;
+
     private void Update()
     {
+        if (debugPlaceOverride)
+        {
+            return;
+        }
+
         if (Input.location.status != LocationServiceStatus.Running)
+        {
+            return;
+        }
+
+        if (place == null)
         {
             return;
         }
@@ -25,7 +43,45 @@ public class PlaceDetector : MonoBehaviour
             place.longitude
         );
 
-        if (distance <= place.enterRadius)
+        bool isInsideNow = distance <= place.enterRadius;
+
+        UpdateResultText(distance, isInsideNow);
+
+        // 밖 → 안으로 처음 들어왔을 때만 발생
+        if (isInsideNow && !IsInsidePlace)
+        {
+            IsInsidePlace = true;
+
+            Debug.Log(
+                $"[PlaceDetector] {place.placeName} 도착",
+                this
+            );
+
+            PlaceEntered?.Invoke(place);
+        }
+
+        // 안 → 밖으로 나갔을 때
+        else if (!isInsideNow && IsInsidePlace)
+        {
+            IsInsidePlace = false;
+
+            Debug.Log(
+                $"[PlaceDetector] {place.placeName} 이탈",
+                this
+            );
+
+            PlaceExited?.Invoke(place);
+        }
+    }
+
+    private void UpdateResultText(double distance, bool isInside)
+    {
+        if (resultText == null)
+        {
+            return;
+        }
+
+        if (isInside)
         {
             resultText.text =
                 $"Current Place: {place.placeName}\n" +
@@ -36,6 +92,52 @@ public class PlaceDetector : MonoBehaviour
             resultText.text =
                 $"Distance to Place: {distance:F1} m";
         }
+    }
+
+    // 에디터에서 GPS 없이 흐름 테스트할 때 사용
+    public void DebugEnterPlace()
+    {
+        if (place == null)
+        {
+            Debug.LogWarning(
+                "[PlaceDetector] PlaceData가 없습니다.",
+                this
+            );
+            return;
+        }
+
+        if (IsInsidePlace)
+        {
+            return;
+        }
+
+        IsInsidePlace = true;
+        debugPlaceOverride = true;
+
+        Debug.Log(
+            $"[PlaceDetector] DEBUG - {place.placeName} 도착",
+            this
+        );
+
+        PlaceEntered?.Invoke(place);
+    }
+
+    public void DebugExitPlace()
+    {
+        if (!IsInsidePlace || place == null)
+        {
+            return;
+        }
+
+        IsInsidePlace = false;
+        debugPlaceOverride = false;
+
+        Debug.Log(
+            $"[PlaceDetector] DEBUG - {place.placeName} 이탈",
+            this
+        );
+
+        PlaceExited?.Invoke(place);
     }
 
     private static double CalculateDistanceMeters(

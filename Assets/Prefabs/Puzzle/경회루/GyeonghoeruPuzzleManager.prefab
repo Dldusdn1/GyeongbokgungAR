@@ -1,0 +1,71 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &6396778116035268933
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1114916552370983943}
+  - component: {fileID: 8478734499277254547}
+  m_Layer: 0
+  m_Name: GyeonghoeruPuzzleManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1114916552370983943
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6396778116035268933}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 735.7587, y: 1660.1425, z: -124.53503}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8478734499277254547
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6396778116035268933}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0c91df039e17e5a4bbd0074021b8c252, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GyeonghoeruPuzzleManager
+  patternPrefab: {fileID: 2930848668630803692, guid: cefdbcf4cbe4c074db01a60e02009d59, type: 3}
+  totalPatternsToCollect: 5
+  minRadius: 1
+  maxRadius: 3
+  minHeight: 1
+  maxHeight: 1.5
+  progressGauge: {fileID: 0}
+  bronzeDragonPrefab: {fileID: 2785085703371170264, guid: d3c2e27ec6c7b524d965ebd514b999ff, type: 3}
+  dragonSpawnDistance: 3
+  onPuzzleCleared:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 0}
+        m_TargetAssemblyTypeName: PuzzleClearMessageUI, Assembly-CSharp
+        m_MethodName: ShowGyeonghoeruMessage
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+  missionProgressUI: {fileID: 0}

@@ -1,0 +1,314 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9620f8c34305754d8cc9a7e49e852d9, type: 3}
+  m_Name: GameText_en-US
+  m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.StringTable
+  m_LocaleId:
+    m_Code: en-US
+  m_SharedData: {fileID: 11400000, guid: cecbc0e2746a4934986f396af4551315, type: 2}
+  m_Metadata:
+    m_Items: []
+  m_TableData:
+  - m_Id: 135647133696
+    m_Localized: Settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11266981822464
+    m_Localized: Log Out
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12057817841664
+    m_Localized: Language
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12235966709760
+    m_Localized: Sound
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12438555787264
+    m_Localized: Background Music
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12486010142720
+    m_Localized: Sound Effects
+    m_Metadata:
+      m_Items: []
+  - m_Id: 704248802377728
+    m_Localized: Welcome!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 704501433696256
+    m_Localized: Start Adventure
+    m_Metadata:
+      m_Items: []
+  - m_Id: 722581484404736
+    m_Localized: Camera Access
+    m_Metadata:
+      m_Items: []
+  - m_Id: 722676665745408
+    m_Localized: Used to discover AR  clues around you
+    m_Metadata:
+      m_Items: []
+  - m_Id: 722680243486720
+    m_Localized: Location Access
+    m_Metadata:
+      m_Items: []
+  - m_Id: 722683838005248
+    m_Localized: Used to guide you through Gyeongbokgung
+    m_Metadata:
+      m_Items: []
+  - m_Id: 722686518165504
+    m_Localized: Allow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 734348889489408
+    m_Localized: 'Something unknown is erasing
+
+      the history of Gyeongbokgung
+      Palace.
+
+
+      Find the missing pieces of history
+
+      and protect Gyeongbokgung
+      Palace.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 734511204859904
+    m_Localized: Start Exploration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 742786809921536
+    m_Localized: Select Destination
+    m_Metadata:
+      m_Items: []
+  - m_Id: 743309827047424
+    m_Localized: Geunjeongjeon Hall
+    m_Metadata:
+      m_Items: []
+  - m_Id: 743311676735488
+    m_Localized: Sajeongjeon  Hall
+    m_Metadata:
+      m_Items: []
+  - m_Id: 743313136353280
+    m_Localized: Gyeonghoeru Pavilion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 743317603287040
+    m_Localized: Coming Soon...
+    m_Metadata:
+      m_Items: []
+  - m_Id: 754758381142016
+    m_Localized: Quest Card
+    m_Metadata:
+      m_Items: []
+  - m_Id: 754759903674368
+    m_Localized: Mission Status
+    m_Metadata:
+      m_Items: []
+  - m_Id: 754762403479552
+    m_Localized: Progress
+    m_Metadata:
+      m_Items: []
+  - m_Id: 754763485609984
+    m_Localized: Records Restored
+    m_Metadata:
+      m_Items: []
+  - m_Id: 754764278333440
+    m_Localized: Restored History Fragments
+    m_Metadata:
+      m_Items: []
+  - m_Id: 754765020725248
+    m_Localized: 'Fragment of Royal Authority
+
+      Geunjeongjeon Hall
+
+'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 754766396456960
+    m_Localized: 'Fragment of Protection
+
+      Gyeonghoeru Pavilion'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 754765712785408
+    m_Localized: 'Fragment of Truth
+
+      Sajeongjeon Hall'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 754767113682944
+    m_Localized: Not Found
+    m_Metadata:
+      m_Items: []
+  - m_Id: 754761241657344
+    m_Localized: Find the fragments and restore the lost history.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 817082559299584
+    m_Localized: Hi! I'm a guardian spirit sent by HQ to help you! I may not be at
+      full strength yet, but I know everything about history. You can count on me!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 817084211855360
+    m_Localized: You saw the secret message, right? Someone is erasing the history
+      of Gyeongbokgung Palace.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 817086946541568
+    m_Localized: All the guardian spirits are trying to figure out who's behind it.
+      We've narrowed it down to two suspects. Want to hear who they are?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 817088657817600
+    m_Localized: First, the Fire Demon, who once burned Gyeongbokgung to the ground!
+      Second, the Ice Demon, who wants to freeze Joseon's time and stop the flow
+      of history forever!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 817090067103744
+    m_Localized: Whoever is distorting history has weakened us so much that we can't
+      tell who it is. Agent! Follow the navigation through Gyeongbokgung and scan
+      the traces of the past.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 817091639967744
+    m_Localized: Solve the puzzles and collect the lost pieces of history. They'll
+      lead us to whoever is truly behind all this!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 817093103779840
+    m_Localized: Every piece you collect will restore my power! If our enemy tries
+      to stop you, I'll give you hints and protect you with my barrier!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 817096366948352
+    m_Localized: Once you've collected every piece and my power reaches 100%, we'll
+      seal that villain away for good! Now, let's head to our first destination!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 817734811320320
+    m_Localized: START
+    m_Metadata:
+      m_Items: []
+  - m_Id: 817733548834816
+    m_Localized: NEXT
+    m_Metadata:
+      m_Items: []
+  - m_Id: 817729119649792
+    m_Localized: Ice Demon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 817725760012288
+    m_Localized: Fire Demon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 839099920613376
+    m_Localized: Back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 838325547237376
+    m_Localized: Noble Sacrifice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 838295658627072
+    m_Localized: Barrier of Peace
+    m_Metadata:
+      m_Items: []
+  - m_Id: 838164641153024
+    m_Localized: Guardian of History
+    m_Metadata:
+      m_Items: []
+  - m_Id: 841478397165568
+    m_Localized: "Got a question? \nJust tap me anytime! \nI\u2019ll tell you everything
+      I know!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 844929722155008
+    m_Localized: "Wow! Thanks to you, Agent, I\u2019m back at 100% power! Fire Demon,
+      it\u2019s over! Take this!\u201D\nGyeongbokgung\u2019s history is back to normal!
+      Mission accomplished, Agent! "
+    m_Metadata:
+      m_Items: []
+  - m_Id: 844931898998784
+    m_Localized: "Phew! Thanks to you, Agent, I have enough power to create a barrier!
+      \nI\u2019ll seal the Fire Demon away for good. Gyeongbokgung\u2019s history
+      is safe! Great work, Agent!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 844933685772288
+    m_Localized: "Agent... I\u2019m sorry. I\u2019m still not strong enough to stop
+      the Fire Demon. I\u2019ll use my remaining power to protect Gyeongbokgung,
+      so get out of here! Don\u2019t forget the true history, and please come back
+      someday... Goodbye!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 848437557002240
+    m_Localized: Press the button to extinguish the Fire Demon!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 855777127628800
+    m_Localized: Chat with Haechi
+    m_Metadata:
+      m_Items: []
+  - m_Id: 902056289435648
+    m_Localized: Agent Verification
+    m_Metadata:
+      m_Items: []
+  - m_Id: 902096672194560
+    m_Localized: Sign In
+    m_Metadata:
+      m_Items: []
+  - m_Id: 902672860512256
+    m_Localized: Sign Up
+    m_Metadata:
+      m_Items: []
+  - m_Id: 902876896624640
+    m_Localized: Google
+    m_Metadata:
+      m_Items: []
+  - m_Id: 902936317329408
+    m_Localized: Kakao
+    m_Metadata:
+      m_Items: []
+  - m_Id: 902999085088768
+    m_Localized: Start as Guest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 903344188227584
+    m_Localized: Don't have an account?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 903338609803264
+    m_Localized: Sign in another way
+    m_Metadata:
+      m_Items: []
+  - m_Id: 905158920962048
+    m_Localized: Create Account
+    m_Metadata:
+      m_Items: []
+  - m_Id: 905182404870144
+    m_Localized: Back to Login
+    m_Metadata:
+      m_Items: []
+  - m_Id: 905188100734976
+    m_Localized: Already have an account? Sign In
+    m_Metadata:
+      m_Items: []
+  - m_Id: 906676042661888
+    m_Localized: "nter your agent name\n for the mission"
+    m_Metadata:
+      m_Items: []
+  references:
+    version: 2
+    RefIds: []

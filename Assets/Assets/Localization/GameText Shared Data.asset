@@ -1,0 +1,284 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b11a58205ec3474ca216360e9fa74a8, type: 3}
+  m_Name: GameText Shared Data
+  m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.SharedTableData
+  m_TableCollectionName: GameText
+  m_TableCollectionNameGuidString: cecbc0e2746a4934986f396af4551315
+  m_Entries:
+  - m_Id: 135647133696
+    m_Key: SETTINGS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11266981822464
+    m_Key: LOGOUT
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12057817841664
+    m_Key: LANGUAGE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12235966709760
+    m_Key: SOUND
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12438555787264
+    m_Key: BGM
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12486010142720
+    m_Key: SFX
+    m_Metadata:
+      m_Items: []
+  - m_Id: 704248802377728
+    m_Key: WELCOME
+    m_Metadata:
+      m_Items: []
+  - m_Id: 704501433696256
+    m_Key: START ADVENTURE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 722581484404736
+    m_Key: CAMERA ACCESS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 722676665745408
+    m_Key: CAMERA ACCESS(1)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 722680243486720
+    m_Key: LOCATION ACCESS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 722683838005248
+    m_Key: LOCATION ACCESS(1)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 722686518165504
+    m_Key: ALLOW
+    m_Metadata:
+      m_Items: []
+  - m_Id: 734348889489408
+    m_Key: The Lost History
+    m_Metadata:
+      m_Items: []
+  - m_Id: 734511204859904
+    m_Key: START EXPLORATION
+    m_Metadata:
+      m_Items: []
+  - m_Id: 742786809921536
+    m_Key: SELECT DESTINATION
+    m_Metadata:
+      m_Items: []
+  - m_Id: 743309827047424
+    m_Key: GEUNJEONGJEON
+    m_Metadata:
+      m_Items: []
+  - m_Id: 743311676735488
+    m_Key: SAJEONGJEON
+    m_Metadata:
+      m_Items: []
+  - m_Id: 743313136353280
+    m_Key: GYEONGHOERU
+    m_Metadata:
+      m_Items: []
+  - m_Id: 743317603287040
+    m_Key: COMING_SOON
+    m_Metadata:
+      m_Items: []
+  - m_Id: 754758381142016
+    m_Key: QUEST_CARD
+    m_Metadata:
+      m_Items: []
+  - m_Id: 754759903674368
+    m_Key: MISSION_STATUS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 754761241657344
+    m_Key: MISSION_STATUS_DESC
+    m_Metadata:
+      m_Items: []
+  - m_Id: 754762403479552
+    m_Key: PROGRESS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 754763485609984
+    m_Key: FRAGMENTS_RESTORED
+    m_Metadata:
+      m_Items: []
+  - m_Id: 754764278333440
+    m_Key: RESTORED_FRAGMENTS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 754765020725248
+    m_Key: FRAGMENT_ROYAL_AUTHORITY
+    m_Metadata:
+      m_Items: []
+  - m_Id: 754765712785408
+    m_Key: FRAGMENT_TRUTH
+    m_Metadata:
+      m_Items: []
+  - m_Id: 754766396456960
+    m_Key: FRAGMENT_PROTECTION
+    m_Metadata:
+      m_Items: []
+  - m_Id: 754767113682944
+    m_Key: NOT_FOUND
+    m_Metadata:
+      m_Items: []
+  - m_Id: 817082559299584
+    m_Key: TUTORIAL_01
+    m_Metadata:
+      m_Items: []
+  - m_Id: 817084211855360
+    m_Key: TUTORIAL_02
+    m_Metadata:
+      m_Items: []
+  - m_Id: 817086946541568
+    m_Key: TUTORIAL_03
+    m_Metadata:
+      m_Items: []
+  - m_Id: 817088657817600
+    m_Key: TUTORIAL_04
+    m_Metadata:
+      m_Items: []
+  - m_Id: 817090067103744
+    m_Key: TUTORIAL_05
+    m_Metadata:
+      m_Items: []
+  - m_Id: 817091639967744
+    m_Key: TUTORIAL_06
+    m_Metadata:
+      m_Items: []
+  - m_Id: 817093103779840
+    m_Key: TUTORIAL_07
+    m_Metadata:
+      m_Items: []
+  - m_Id: 817096366948352
+    m_Key: TUTORIAL_08
+    m_Metadata:
+      m_Items: []
+  - m_Id: 817725760012288
+    m_Key: SUSPECT_FIRE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 817729119649792
+    m_Key: SUSPECT_ICE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 817733548834816
+    m_Key: NEXT
+    m_Metadata:
+      m_Items: []
+  - m_Id: 817734811320320
+    m_Key: START
+    m_Metadata:
+      m_Items: []
+  - m_Id: 838164641153024
+    m_Key: End1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 838295658627072
+    m_Key: End2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 838325547237376
+    m_Key: End3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 839099920613376
+    m_Key: BACK
+    m_Metadata:
+      m_Items: []
+  - m_Id: 841478397165568
+    m_Key: HC
+    m_Metadata:
+      m_Items: []
+  - m_Id: 844929722155008
+    m_Key: End11
+    m_Metadata:
+      m_Items: []
+  - m_Id: 844931898998784
+    m_Key: End22
+    m_Metadata:
+      m_Items: []
+  - m_Id: 844933685772288
+    m_Key: End33
+    m_Metadata:
+      m_Items: []
+  - m_Id: 848437557002240
+    m_Key: FIRE EXTINGUISHED
+    m_Metadata:
+      m_Items: []
+  - m_Id: 855777127628800
+    m_Key: HC_chat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 902056289435648
+    m_Key: AV
+    m_Metadata:
+      m_Items: []
+  - m_Id: 902096672194560
+    m_Key: SIGNIN
+    m_Metadata:
+      m_Items: []
+  - m_Id: 902672860512256
+    m_Key: SIGNUP
+    m_Metadata:
+      m_Items: []
+  - m_Id: 902876896624640
+    m_Key: GOOGLE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 902936317329408
+    m_Key: KAKAO
+    m_Metadata:
+      m_Items: []
+  - m_Id: 902999085088768
+    m_Key: GUEST
+    m_Metadata:
+      m_Items: []
+  - m_Id: 903338609803264
+    m_Key: SIAW
+    m_Metadata:
+      m_Items: []
+  - m_Id: 903344188227584
+    m_Key: DHAA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 905158920962048
+    m_Key: CA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 905182404870144
+    m_Key: BtL
+    m_Metadata:
+      m_Items: []
+  - m_Id: 905188100734976
+    m_Key: AHAA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 906676042661888
+    m_Key: Yoo
+    m_Metadata:
+      m_Items: []
+  m_Metadata:
+    m_Items: []
+  m_KeyGenerator:
+    rid: 709263482385072398
+  references:
+    version: 2
+    RefIds:
+    - rid: 709263482385072398
+      type: {class: DistributedUIDGenerator, ns: UnityEngine.Localization.Tables, asm: Unity.Localization}
+      data:
+        m_CustomEpoch: 1787047998249
