@@ -18,5 +18,13 @@ MonoBehaviour:
   contentPrefab: {fileID: 3933601491668962331, guid: 5f9ed2a963f08a044a34973b1b6625aa, type: 3}
   positionOffset: {x: 0, y: 0, z: 0}
   rotationOffset: {x: 0, y: 0, z: 0}
+  scaleMultiplier: {x: 1, y: 1, z: 1}
+  placementMode: 1
+  geospatialAnchorType: 0
+  latitude: 37.579069
+  longitude: 126.977006
+  altitude: 0
+  altitudeAboveSurface: 1.5
+  eunRotationEuler: {x: 0, y: 0, z: 0}
   progressReward: 10
   clueText: 
