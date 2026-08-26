@@ -77,3 +77,22 @@ public class ProfileManager : MonoBehaviour
         }
     }
 }
+//CloseAllPanels();
+
+/*
+  
+    public GameObject loginPanel;
+    public GameObject signupPanel;
+    public GameObject nicknamePanel;
+   
+
+    private void CloseAllPanels()
+    {
+        
+        loginPanel.SetActive(false);
+        signupPanel.SetActive(false);
+        nicknamePanel.SetActive(false);
+        
+    }
+ 
+ */
