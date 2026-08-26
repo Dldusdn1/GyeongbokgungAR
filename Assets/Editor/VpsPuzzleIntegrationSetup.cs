@@ -294,8 +294,8 @@ public static class VpsPuzzleIntegrationSetup
             true,
             "GEUNJEONGJEON",
             "Geunjeongjeon",
-            37.578530d,
-            126.976923d,
+            37.578556d,
+            126.977333d,
             30f,
             50f,
             geunEncounter
@@ -305,8 +305,8 @@ public static class VpsPuzzleIntegrationSetup
             true,
             "SAJEONGJEON",
             "Sajeongjeon",
-            37.579069d,
-            126.977006d,
+            37.579143d,
+            126.977055d,
             30f,
             50f,
             sajeongEncounter
@@ -316,8 +316,8 @@ public static class VpsPuzzleIntegrationSetup
             true,
             "GYEONGHOERU",
             "Gyeonghoeru",
-            37.579750d,
-            126.975889d,
+            37.579709d,
+            126.975990d,
             30f,
             50f,
             gyeongEncounter

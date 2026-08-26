@@ -170,8 +170,8 @@ public sealed class ArCoreVpsLocalizer : VpsLocalizationProvider
             currentLocation.longitude;
 
         Debug.Log(
-            $"[ARCore VPS] Current location: " +
-            $"{latitude}, {longitude}",
+            $"[VPS] coverageQueryPoint=({latitude:F6}, {longitude:F6}) " +
+            "source=Current Device",
             this
         );
 
@@ -195,7 +195,7 @@ public sealed class ArCoreVpsLocalizer : VpsLocalizationProvider
         double longitude)
     {
         Debug.Log(
-            "[ARCore VPS] Checking VPS availability...",
+            "[ARCore VPS] Checking VPS availability at the Current Device point...",
             this
         );
 

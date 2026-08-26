@@ -53,6 +53,14 @@ public sealed class EncounterController : MonoBehaviour
     public void SetEncounter(EncounterDefinition definition)
     {
         encounter = definition;
+        if (encounter != null)
+        {
+            Debug.Log(
+                $"[Encounter] anchorSource=EncounterDefinition '{encounter.name}' " +
+                $"(siteId={encounter.SiteId})\n" +
+                $"[Encounter] anchorCoordinate=({encounter.Latitude:F6}, {encounter.Longitude:F6})",
+                this);
+        }
     }
 
     /// <summary>

@@ -16,24 +16,24 @@ MonoBehaviour:
   - locationEnabled: 1
     placeId: GEUNJEONGJEON
     displayName: "\uADFC\uC815\uC804"
-    latitude: 37.57853
-    longitude: 126.976923
+    latitude: 37.578556
+    longitude: 126.977333
     enterRadiusMeters: 25
     exitRadiusMeters: 50
     encounter: {fileID: 11400000, guid: 7617da5478d7184439e1f37ad3bc63a3, type: 2}
   - locationEnabled: 1
     placeId: SAJEONGJEON
     displayName: "\uC0AC\uC815\uC804"
-    latitude: 37.579069
-    longitude: 126.977006
+    latitude: 37.579143
+    longitude: 126.977055
     enterRadiusMeters: 25
     exitRadiusMeters: 50
     encounter: {fileID: 11400000, guid: 34816775ec7c480478da03532770c45d, type: 2}
   - locationEnabled: 1
     placeId: GYEONGHOERU
     displayName: "\uACBD\uD68C\uB8E8"
-    latitude: 37.57975
-    longitude: 126.975889
+    latitude: 37.579709
+    longitude: 126.97599
     enterRadiusMeters: 25
     exitRadiusMeters: 50
     encounter: {fileID: 11400000, guid: 9c580e57b0810bd4caabf068d5e31ef3, type: 2}

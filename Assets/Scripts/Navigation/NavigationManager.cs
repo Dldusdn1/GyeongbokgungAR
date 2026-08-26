@@ -177,6 +177,15 @@ public sealed class NavigationManager : MonoBehaviour
         }
 
         session.Begin(target, sourceRoute);
+        NavigationWaypoint arrivalTarget = target.Waypoints[target.Waypoints.Count - 1];
+        IntegrationPlaceDefinition configuredPlace = FindPlace(target.DestinationPlaceId);
+        Debug.Log(
+            $"[Navigation] placeId={target.DestinationPlaceId}\n" +
+            $"[Navigation] arrivalTarget=({arrivalTarget.Latitude:F6}, {arrivalTarget.Longitude:F6})\n" +
+            (configuredPlace != null
+                ? $"[VPS] configuredScanPoint=({configuredPlace.Latitude:F6}, {configuredPlace.Longitude:F6})"
+                : "[VPS] configuredScanPoint=<no PlaceCatalog entry>"),
+            this);
         RecalculateCurrentWaypointMetrics();
         RecalculateGpsArrivalReadiness();
         RecalculateRelativeTargetDirection();
