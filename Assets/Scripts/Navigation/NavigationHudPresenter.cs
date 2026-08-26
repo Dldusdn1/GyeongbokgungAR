@@ -9,6 +9,7 @@ public sealed class NavigationHudPresenter : MonoBehaviour
     [SerializeField] private NavigationManager navigationManager;
     [SerializeField] private NavigationModeCoordinator coordinator;
     [SerializeField] private GameObject mapPanel;
+    [SerializeField] private GameObject mainPanel;
     [SerializeField] private GameObject navigationUiRoot;
     [SerializeField] private TMP_Text destinationText;
     [SerializeField] private TMP_Text distanceText;
@@ -22,6 +23,7 @@ public sealed class NavigationHudPresenter : MonoBehaviour
     {
         navigationManager ??= FindFirstObjectByType<NavigationManager>();
         coordinator ??= FindFirstObjectByType<NavigationModeCoordinator>();
+        mainPanel ??= FindFirstObjectByType<UIButtonManager>()?.mainPanel;
     }
 
     private void OnEnable()
@@ -51,16 +53,23 @@ public sealed class NavigationHudPresenter : MonoBehaviour
         bool isNavigating = coordinator != null &&
             coordinator.Mode == IntegrationMode.Navigation;
         bool mapIsVisible = mapPanel != null && mapPanel.activeSelf;
-        bool showNavigationHud = isNavigating && !mapIsVisible;
+        bool mainScreenIsVisible = mainPanel == null || mainPanel.activeInHierarchy;
+        bool showNavigationHud = isNavigating && !mapIsVisible && mainScreenIsVisible;
 
         if (navigationUiRoot != null && navigationUiRoot.activeSelf != showNavigationHud)
         {
             navigationUiRoot.SetActive(showNavigationHud);
         }
 
-        SetText(destinationText, isNavigating
-            ? $"{navigationManager?.DestinationDisplayName ?? string.Empty}로 이동 중"
-            : string.Empty);
+        string destinationName =
+        navigationManager?.DestinationDisplayName ?? string.Empty;
+
+        SetText(
+            destinationText,
+            isNavigating && !string.IsNullOrWhiteSpace(destinationName)
+                ? $"{destinationName}{GetDirectionParticle(destinationName)} 이동 중"
+                : string.Empty
+        );
 
         RefreshGps(isNavigating);
         RefreshHeading(isNavigating);
@@ -119,5 +128,32 @@ public sealed class NavigationHudPresenter : MonoBehaviour
         {
             text.text = value;
         }
+    }
+
+    private static string GetDirectionParticle(string word)
+    {
+        if (string.IsNullOrWhiteSpace(word))
+        {
+            return string.Empty;
+        }
+
+        char lastCharacter = word[^1];
+
+        const char firstHangul = '가';
+        const char lastHangul = '힣';
+
+        // 한글 음절이 아니면 기본값으로 "로" 사용
+        if (lastCharacter < firstHangul || lastCharacter > lastHangul)
+        {
+            return "로";
+        }
+
+        int finalConsonantIndex = (lastCharacter - firstHangul) % 28;
+
+        // 받침 없음 또는 ㄹ 받침이면 "로"
+        // ㄹ은 종성 배열에서 8번
+        return finalConsonantIndex == 0 || finalConsonantIndex == 8
+            ? "로"
+            : "으로";
     }
 }

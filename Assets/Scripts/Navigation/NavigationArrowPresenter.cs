@@ -119,24 +119,5 @@ public sealed class NavigationArrowPresenter : MonoBehaviour
             arrowText.alignment = TextAlignmentOptions.Top;
         }
 
-        Transform existingShaft = arrowIndicator.Find("ArrowShaft");
-        if (existingShaft != null)
-        {
-            return;
-        }
-
-        var shaftObject = new GameObject("ArrowShaft", typeof(RectTransform), typeof(Image));
-        shaftObject.transform.SetParent(arrowIndicator, false);
-
-        RectTransform shaft = shaftObject.GetComponent<RectTransform>();
-        shaft.anchorMin = new Vector2(0.5f, 0.5f);
-        shaft.anchorMax = new Vector2(0.5f, 0.5f);
-        shaft.pivot = new Vector2(0.5f, 0.5f);
-        shaft.anchoredPosition = new Vector2(0f, -22f);
-        shaft.sizeDelta = new Vector2(16f, 78f);
-
-        Image shaftImage = shaftObject.GetComponent<Image>();
-        shaftImage.color = arrowText != null ? arrowText.color : new Color(0.4f, 0.85f, 1f, 1f);
-        shaftImage.raycastTarget = false;
     }
 }
