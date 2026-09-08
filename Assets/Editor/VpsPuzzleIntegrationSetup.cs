@@ -8,15 +8,15 @@ using UnityEngine.UI;
 
 public static class VpsPuzzleIntegrationSetup
 {
-    private const string ScenePath = "Assets/Scenes/VpsPuzzleIntegration.unity";
+    private const string ScenePath = "Assets/Scenes/Test_Scene/Test_AR_UI.unity";
     private const string IntegrationRoot = "Assets/VpsPuzzleIntegration";
     private const string CatalogPath = IntegrationRoot + "/PlaceCatalog.asset";
     private const string EncounterFolder = IntegrationRoot + "/Encounters";
 
-    private const string GeunPuzzlePath =
-        "Assets/Prefabs/Puzzle/근정전/GeunJeongJeonPuzzle.prefab";
-    private const string GeunTargetPath =
-        "Assets/Prefabs/Puzzle/근정전/TargetViewPoint.prefab";
+    private const string GeunDumuPuzzlePath =
+        "Assets/Prefabs/Puzzle/SM_GJJ_Dumu.prefab";
+    private const string SajeongViewpointPuzzlePath =
+        "Assets/Prefabs/Puzzle/근정전/GeunjeongjeonPuzzlePrefab.prefab";
     private const string GyeongManagerPath =
         "Assets/Prefabs/Puzzle/경회루/GyeonghoeruPuzzleManager.prefab";
     private const string GyeongCanvasPath =
@@ -93,6 +93,31 @@ public static class VpsPuzzleIntegrationSetup
         Debug.Log("[VPS Integration Setup] Assets and copied scene configured successfully.");
     }
 
+    [MenuItem("Tools/VPS/Rebuild Swapped Palace Puzzle Wrappers")]
+    public static void RebuildSwappedPalacePuzzleWrappers()
+    {
+        EnsureFolder("Assets", "VpsPuzzleIntegration");
+        EnsureFolder(IntegrationRoot, "Encounters");
+
+        GameObject geunWrapper = BuildGeunjeongjeonWrapper();
+        GameObject gyeongWrapper = BuildGyeonghoeruWrapper();
+        GameObject sajeongWrapper = BuildSajeongjeonWrapper();
+
+        UpdateEncounterContent(
+            EncounterFolder + "/GeunjeongjeonEncounter.asset",
+            geunWrapper);
+        UpdateEncounterContent(
+            EncounterFolder + "/GyeonghoeruEncounter.asset",
+            gyeongWrapper);
+        UpdateEncounterContent(
+            EncounterFolder + "/SajeongjeonEncounter.asset",
+            sajeongWrapper);
+
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh();
+        Debug.Log("[VPS Integration Setup] Swapped palace puzzle wrappers rebuilt.");
+    }
+
     [MenuItem("Tools/Navigation/Configure Compass Phase 7A")]
     public static void ConfigureCompassNavigationPhase7A()
     {
@@ -156,22 +181,17 @@ public static class VpsPuzzleIntegrationSetup
     private static GameObject BuildGeunjeongjeonWrapper()
     {
         const string path = EncounterFolder + "/GeunjeongjeonEncounterWrapper.prefab";
-        DeleteGeneratedAsset(path);
 
         GameObject root = new("GeunjeongjeonEncounterWrapper");
         EncounterLifecycle lifecycle = root.AddComponent<EncounterLifecycle>();
-        GeunjeongjeonIntegrationAdapter adapter =
-            root.AddComponent<GeunjeongjeonIntegrationAdapter>();
+        DumuIntegrationAdapter adapter = root.AddComponent<DumuIntegrationAdapter>();
 
-        GameObject puzzle = InstantiateNestedPrefab(GeunPuzzlePath, root.transform);
-        GameObject target = InstantiateNestedPrefab(GeunTargetPath, root.transform);
-        ViewpointPuzzleController manager =
-            RequireComponent<ViewpointPuzzleController>(puzzle, GeunPuzzlePath);
+        GameObject puzzle = InstantiateNestedPrefab(GeunDumuPuzzlePath, root.transform);
+        DumuManager manager = RequireComponent<DumuManager>(puzzle, GeunDumuPuzzlePath);
 
         SerializedObject serializedAdapter = new(adapter);
         SetReference(serializedAdapter, "lifecycle", lifecycle);
         SetReference(serializedAdapter, "puzzleManager", manager);
-        SetReference(serializedAdapter, "targetViewPoint", target.transform);
         serializedAdapter.ApplyModifiedPropertiesWithoutUndo();
 
         return SaveWrapper(root, path);
@@ -180,7 +200,6 @@ public static class VpsPuzzleIntegrationSetup
     private static GameObject BuildGyeonghoeruWrapper()
     {
         const string path = EncounterFolder + "/GyeonghoeruEncounterWrapper.prefab";
-        DeleteGeneratedAsset(path);
 
         GameObject root = new("GyeonghoeruEncounterWrapper");
         EncounterLifecycle lifecycle = root.AddComponent<EncounterLifecycle>();
@@ -206,39 +225,37 @@ public static class VpsPuzzleIntegrationSetup
     private static GameObject BuildSajeongjeonWrapper()
     {
         const string path = EncounterFolder + "/SajeongjeonEncounterWrapper.prefab";
-        DeleteGeneratedAsset(path);
 
         GameObject root = new("SajeongjeonEncounterWrapper");
         EncounterLifecycle lifecycle = root.AddComponent<EncounterLifecycle>();
-        SajeongjeonIntegrationAdapter adapter =
-            root.AddComponent<SajeongjeonIntegrationAdapter>();
+        SajeongjeonViewpointIntegrationAdapter adapter =
+            root.AddComponent<SajeongjeonViewpointIntegrationAdapter>();
 
-        GameObject managerObject = InstantiateNestedPrefab(SajeongManagerPath, root.transform);
-        GameObject canvasObject = InstantiateNestedPrefab(SajeongCanvasPath, root.transform);
-        GameObject bookObject = InstantiateNestedPrefab(SajeongBookPath, root.transform);
-        bookObject.tag = "SajeongDoc";
-        if (bookObject.GetComponent<Collider>() == null)
-        {
-            BoxCollider collider = bookObject.AddComponent<BoxCollider>();
-            collider.size = new Vector3(0.46665138f, 0.3016396f, 0.022432456f);
-            collider.center = new Vector3(-0.0014947355f, 0.006603226f, 0.04581306f);
-        }
-        SajeongjeonManager manager =
-            RequireComponent<SajeongjeonManager>(managerObject, SajeongManagerPath);
-        TMP_InputField inputField =
-            RequireComponentInChildren<TMP_InputField>(canvasObject, SajeongCanvasPath);
-        Button submitButton =
-            RequireComponentInChildren<Button>(canvasObject, SajeongCanvasPath);
+        GameObject puzzle = InstantiateNestedPrefab(SajeongViewpointPuzzlePath, root.transform);
+        ViewpointPuzzleController manager = RequireComponent<ViewpointPuzzleController>(
+            puzzle,
+            SajeongViewpointPuzzlePath);
 
         SerializedObject serializedAdapter = new(adapter);
         SetReference(serializedAdapter, "lifecycle", lifecycle);
         SetReference(serializedAdapter, "puzzleManager", manager);
-        SetReference(serializedAdapter, "puzzleCanvas", canvasObject);
-        SetReference(serializedAdapter, "answerInputField", inputField);
-        SetReference(serializedAdapter, "submitButton", submitButton);
         serializedAdapter.ApplyModifiedPropertiesWithoutUndo();
 
         return SaveWrapper(root, path);
+    }
+
+    private static void UpdateEncounterContent(string path, GameObject wrapperPrefab)
+    {
+        EncounterDefinition definition = AssetDatabase.LoadAssetAtPath<EncounterDefinition>(path);
+        if (definition == null)
+        {
+            throw new InvalidOperationException($"Missing encounter definition: {path}");
+        }
+
+        SerializedObject serializedDefinition = new(definition);
+        SetReference(serializedDefinition, "contentPrefab", wrapperPrefab);
+        serializedDefinition.ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(definition);
     }
 
     private static GameObject SaveWrapper(GameObject root, string path)

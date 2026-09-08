@@ -38,7 +38,21 @@ public class GyeonghoeruPuzzleManager : MonoBehaviour
 
     void Start()
     {
-        if (Camera.main != null) arCamera = Camera.main.transform;
+        if (Camera.main == null)
+        {
+            Debug.LogError("[GyeonghoeruPuzzle] MainCamera was not found.", this);
+            enabled = false;
+            return;
+        }
+
+        if (patternPrefab == null || progressGauge == null || bronzeDragonPrefab == null)
+        {
+            Debug.LogError("[GyeonghoeruPuzzle] Required prefab or progress gauge is missing.", this);
+            enabled = false;
+            return;
+        }
+
+        arCamera = Camera.main.transform;
         
         progressGauge.maxValue = totalPatternsToCollect;
         progressGauge.value = 0;
@@ -151,7 +165,10 @@ public class GyeonghoeruPuzzleManager : MonoBehaviour
 
         Debug.Log("[시스템] 경회루 퍼즐 클리어. 청동 용이 등장했습니다.");
         onPuzzleCleared?.Invoke();
-        missionProgressUI.CompleteGyeonghoeru();
+        if (missionProgressUI != null)
+        {
+            missionProgressUI.CompleteGyeonghoeru();
+        }
     }
 
     private void OnDisable()

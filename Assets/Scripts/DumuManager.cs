@@ -33,6 +33,13 @@ public class DumuManager : MonoBehaviour
 
     void Start()
     {
+        if (targetObject == null)
+        {
+            Debug.LogError("[Dumu] Target object is missing.", this);
+            enabled = false;
+            return;
+        }
+
         startY = targetObject.position.y;
         targetY = startY;
         goalY = startY + maxHeight;

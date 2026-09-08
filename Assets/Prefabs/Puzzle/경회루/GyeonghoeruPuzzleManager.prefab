@@ -51,7 +51,7 @@ MonoBehaviour:
   minHeight: 1
   maxHeight: 1.5
   progressGauge: {fileID: 0}
-  bronzeDragonPrefab: {fileID: 2785085703371170264, guid: d3c2e27ec6c7b524d965ebd514b999ff, type: 3}
+  bronzeDragonPrefab: {fileID: 8537074602043099619, guid: b3693fe70af40884f98e94c5cb3b3341, type: 3}
   dragonSpawnDistance: 3
   onPuzzleCleared:
     m_PersistentCalls:

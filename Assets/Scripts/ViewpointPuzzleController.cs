@@ -61,7 +61,10 @@ public class ViewpointPuzzleController : MonoBehaviour
         isCleared = true;
         Debug.Log("근정전 퍼즐 클리어! 조각들이 맞춰졌습니다.");
         onPuzzleCleared?.Invoke();
-        missionProgressUI.CompleteGeunjeongjeon();
+        if (missionProgressUI != null)
+        {
+            missionProgressUI.CompleteGeunjeongjeon();
+        }
         // TODO: 역사 도감 해금, 수호령 대화 호출, 다음 퀘스트(사정전) 안내 로직 연결
     }
 }

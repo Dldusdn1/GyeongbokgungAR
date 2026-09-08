@@ -3497,6 +3497,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: GyeonghoeruPuzzleManager
       objectReference: {fileID: 0}
+    - target: {fileID: 6396778116035268933, guid: e79d55c729dea264c9893fdaccaccef9, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 8478734499277254547, guid: e79d55c729dea264c9893fdaccaccef9, type: 3}
       propertyPath: missionProgressUI
       value: 
@@ -38870,16 +38874,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 1708392123353051433, guid: 5f9ed2a963f08a044a34973b1b6625aa, type: 3}
   m_PrefabInstance: {fileID: 1634969096}
   m_PrefabAsset: {fileID: 0}
---- !u!223 &1634969098 stripped
-Canvas:
-  m_CorrespondingSourceObject: {fileID: 8871837470697343833, guid: 5f9ed2a963f08a044a34973b1b6625aa, type: 3}
-  m_PrefabInstance: {fileID: 1634969096}
-  m_PrefabAsset: {fileID: 0}
---- !u!1 &1634969099 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 2668067138343285823, guid: 5f9ed2a963f08a044a34973b1b6625aa, type: 3}
-  m_PrefabInstance: {fileID: 1634969096}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1634969100 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 3933601491668962331, guid: 5f9ed2a963f08a044a34973b1b6625aa, type: 3}
@@ -52403,9 +52397,9 @@ MonoBehaviour:
   - placeId: SAJEONGJEON
     puzzleRoot: {fileID: 1634969100}
     activateOnStart:
-    - {fileID: 1634969099}
+    - {fileID: 0}
     overlayCanvases:
-    - {fileID: 1634969098}
+    - {fileID: 0}
   - placeId: GYEONGHOERU
     puzzleRoot: {fileID: 1002855214}
     activateOnStart: []

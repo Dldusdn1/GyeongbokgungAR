@@ -8,6 +8,9 @@ public sealed class GyeonghoeruIntegrationAdapter : MonoBehaviour
     [SerializeField] private Slider progressGauge;
     [SerializeField] private GameObject puzzleCanvas;
 
+    private bool listenerRegistered;
+    private bool completionForwarded;
+
     private void Awake()
     {
         if (puzzleManager == null || lifecycle == null ||
@@ -25,22 +28,44 @@ public sealed class GyeonghoeruIntegrationAdapter : MonoBehaviour
 
     private void OnEnable()
     {
-        if (puzzleManager != null)
+        if (puzzleManager != null && !listenerRegistered)
         {
             puzzleManager.onPuzzleCleared.AddListener(HandlePuzzleCleared);
+            listenerRegistered = true;
         }
     }
 
     private void OnDisable()
     {
-        if (puzzleManager != null)
+        if (puzzleManager != null && listenerRegistered)
         {
             puzzleManager.onPuzzleCleared.RemoveListener(HandlePuzzleCleared);
+            listenerRegistered = false;
         }
+    }
+
+    public void FailPuzzle()
+    {
+        lifecycle?.Fail();
+    }
+
+    public void ReportWrongAnswer()
+    {
+        lifecycle?.ReportWrongAnswer();
     }
 
     private void HandlePuzzleCleared()
     {
+        if (completionForwarded || lifecycle == null)
+        {
+            return;
+        }
+
+        completionForwarded = true;
+        PalacePuzzleRuntimeFeedback.ReportCompletion(
+            PalacePuzzleSite.Gyeonghoeru,
+            puzzleManager.onPuzzleCleared,
+            this);
         lifecycle.Complete();
     }
 }
