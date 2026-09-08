@@ -2,11 +2,13 @@ using UnityEngine;
 
 public class UIButtonManager : MonoBehaviour
 {
+    public GameObject videoPanel1;
     public GameObject splashPanel;
     public GameObject arrowPanel;
     public GameObject loginPanel;
     public GameObject signupPanel;
     public GameObject nicknamePanel;
+    public GameObject videoPanel2;
     public GameObject startPanel;
     public GameObject explainPanel;
     public GameObject mainPanel;
@@ -25,10 +27,12 @@ public class UIButtonManager : MonoBehaviour
     private void CloseAllPanels()
     {
         splashPanel.SetActive(false);
+        videoPanel1.SetActive(false);
         arrowPanel.SetActive(false);
         loginPanel.SetActive(false);
         signupPanel.SetActive(false);
         nicknamePanel.SetActive(false);
+        videoPanel2.SetActive(false);  
         startPanel.SetActive(false);
         explainPanel.SetActive(false);
         mainPanel.SetActive(false);
@@ -43,6 +47,12 @@ public class UIButtonManager : MonoBehaviour
         endingPanel2.SetActive(false);
         endingPanel3.SetActive(false);
         miniGamePanel.SetActive(false);
+    }
+
+    public void OpenVideoPanel1()
+    {
+        CloseAllPanels();
+        videoPanel1.SetActive(true);
     }
 
     public void OpenSplashPanel()
@@ -73,6 +83,12 @@ public class UIButtonManager : MonoBehaviour
     {
         CloseAllPanels();
         nicknamePanel.SetActive(true);
+    }
+
+    public void OpenVideoPanel2()
+    {
+        CloseAllPanels();
+        videoPanel2.SetActive(true);
     }
 
     public void OpenStartPanel()
