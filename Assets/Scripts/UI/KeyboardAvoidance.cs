@@ -2,38 +2,67 @@ using UnityEngine;
 
 public class KeyboardAvoidance : MonoBehaviour
 {
-    [SerializeField] private RectTransform chatArea;
+    [SerializeField] private RectTransform inputArea;
 
     private Vector2 originalPosition;
+    private Canvas canvas;
 
     void Start()
     {
-        originalPosition = chatArea.anchoredPosition;
+        originalPosition = inputArea.anchoredPosition;
+        canvas = inputArea.GetComponentInParent<Canvas>();
     }
 
     void Update()
     {
-#if UNITY_ANDROID || UNITY_IOS
+#if UNITY_ANDROID && !UNITY_EDITOR
 
-        float keyboardHeight = TouchScreenKeyboard.area.height;
+        int keyboardHeight = GetAndroidKeyboardHeight();
 
         if (keyboardHeight > 0)
         {
-            // 실제 화면 픽셀 기준 키보드 높이를
-            // Canvas 좌표 기준으로 변환
-            Canvas canvas = chatArea.GetComponentInParent<Canvas>();
+            float height = keyboardHeight / canvas.scaleFactor;
 
-            float adjustedHeight = keyboardHeight / canvas.scaleFactor;
-
-            chatArea.anchoredPosition =
-                originalPosition + new Vector2(0, adjustedHeight);
+            inputArea.anchoredPosition =
+                originalPosition + new Vector2(0, height);
         }
         else
         {
-            // 키보드가 닫히면 원래 위치
-            chatArea.anchoredPosition = originalPosition;
+            inputArea.anchoredPosition = originalPosition;
         }
 
+#endif
+    }
+
+    private int GetAndroidKeyboardHeight()
+    {
+#if UNITY_ANDROID && !UNITY_EDITOR
+
+        using (AndroidJavaClass unityPlayer =
+               new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+        {
+            AndroidJavaObject activity =
+                unityPlayer.GetStatic<AndroidJavaObject>("currentActivity");
+
+            AndroidJavaObject window =
+                activity.Call<AndroidJavaObject>("getWindow");
+
+            AndroidJavaObject view =
+                window.Call<AndroidJavaObject>("getDecorView");
+
+            AndroidJavaObject rect =
+                new AndroidJavaObject("android.graphics.Rect");
+
+            view.Call("getWindowVisibleDisplayFrame", rect);
+
+            int visibleHeight =
+                rect.Get<int>("bottom") - rect.Get<int>("top");
+
+            return Screen.height - visibleHeight;
+        }
+
+#else
+        return 0;
 #endif
     }
 }
