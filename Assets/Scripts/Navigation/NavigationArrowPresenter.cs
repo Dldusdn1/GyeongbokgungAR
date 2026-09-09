@@ -13,8 +13,11 @@ public sealed class NavigationArrowPresenter : MonoBehaviour
     [SerializeField] private GameObject directionVisualRoot;
 
     [FormerlySerializedAs("arrowIndicator")]
-    [Tooltip("Compass needle. Its red tip must point up at zero local Z rotation.")]
+    [Tooltip("Compass needle artwork. The source image leans clockwise, so its art offset is applied separately from the target direction.")]
     [SerializeField] private RectTransform compassNeedle;
+
+    [Tooltip("Counter-clockwise correction that makes the red artwork tip point exactly up. Measured from the source PNG pivot to its red tip.")]
+    [SerializeField] private float compassNeedleArtworkOffsetDegrees = 6.7f;
 
     [Tooltip("Pivot at the ring centre. The target diamond is its child on the upper rim.")]
     [SerializeField] private RectTransform targetDiamondOrbit;
@@ -62,7 +65,10 @@ public sealed class NavigationArrowPresenter : MonoBehaviour
 
         if (compassNeedle != null)
         {
-            compassNeedle.localRotation = directionRotation;
+            compassNeedle.localRotation = Quaternion.Euler(
+                0f,
+                0f,
+                visualZRotationDegrees + compassNeedleArtworkOffsetDegrees);
         }
 
         if (targetDiamondOrbit != null)

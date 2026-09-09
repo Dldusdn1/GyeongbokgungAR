@@ -103,7 +103,7 @@ public sealed class NavigationPhase7APlayModeTests
     }
 
     [UnityTest]
-    public IEnumerator CompassPresenter_RotatesNeedleAndDiamondOrbitTogether()
+    public IEnumerator CompassPresenter_AppliesNeedleArtworkCorrectionWithoutRotatingTargetOrbit()
     {
         object destination = CreateWaypoint("TEST_ARROW", 0d, 0d, 10f);
         SetLocation(0d, 0.001d, 5f); // Target bearing is west (270°).
@@ -120,7 +120,7 @@ public sealed class NavigationPhase7APlayModeTests
         Invoke(presenter, "RefreshPresentation");
 
         Assert.That(needleObject.activeSelf, Is.True);
-        Assert.That(Mathf.DeltaAngle(needleObject.transform.localEulerAngles.z, 270f), Is.EqualTo(0f).Within(0.1f));
+        Assert.That(Mathf.DeltaAngle(needleObject.transform.localEulerAngles.z, 276.7f), Is.EqualTo(0f).Within(0.1f));
         Assert.That(Mathf.DeltaAngle(diamondOrbitObject.transform.localEulerAngles.z, 270f), Is.EqualTo(0f).Within(0.1f));
         UnityEngine.Object.Destroy(needleObject);
         UnityEngine.Object.Destroy(diamondOrbitObject);
