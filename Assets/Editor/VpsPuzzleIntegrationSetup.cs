@@ -105,13 +105,16 @@ public static class VpsPuzzleIntegrationSetup
 
         UpdateEncounterContent(
             EncounterFolder + "/GeunjeongjeonEncounter.asset",
-            geunWrapper);
+            geunWrapper,
+            groundAligned: true);
         UpdateEncounterContent(
             EncounterFolder + "/GyeonghoeruEncounter.asset",
             gyeongWrapper);
         UpdateEncounterContent(
             EncounterFolder + "/SajeongjeonEncounter.asset",
-            sajeongWrapper);
+            sajeongWrapper,
+            groundAligned: true,
+            altitudeAboveSurface: 1.5d);
 
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
@@ -187,6 +190,7 @@ public static class VpsPuzzleIntegrationSetup
         DumuIntegrationAdapter adapter = root.AddComponent<DumuIntegrationAdapter>();
 
         GameObject puzzle = InstantiateNestedPrefab(GeunDumuPuzzlePath, root.transform);
+        AlignNestedPrefabToGround(puzzle, root.transform);
         DumuManager manager = RequireComponent<DumuManager>(puzzle, GeunDumuPuzzlePath);
 
         SerializedObject serializedAdapter = new(adapter);
@@ -232,6 +236,7 @@ public static class VpsPuzzleIntegrationSetup
             root.AddComponent<SajeongjeonViewpointIntegrationAdapter>();
 
         GameObject puzzle = InstantiateNestedPrefab(SajeongViewpointPuzzlePath, root.transform);
+        AlignNestedPrefabToGround(puzzle, root.transform);
         ViewpointPuzzleController manager = RequireComponent<ViewpointPuzzleController>(
             puzzle,
             SajeongViewpointPuzzlePath);
@@ -244,7 +249,11 @@ public static class VpsPuzzleIntegrationSetup
         return SaveWrapper(root, path);
     }
 
-    private static void UpdateEncounterContent(string path, GameObject wrapperPrefab)
+    private static void UpdateEncounterContent(
+        string path,
+        GameObject wrapperPrefab,
+        bool groundAligned = false,
+        double altitudeAboveSurface = 0d)
     {
         EncounterDefinition definition = AssetDatabase.LoadAssetAtPath<EncounterDefinition>(path);
         if (definition == null)
@@ -254,8 +263,39 @@ public static class VpsPuzzleIntegrationSetup
 
         SerializedObject serializedDefinition = new(definition);
         SetReference(serializedDefinition, "contentPrefab", wrapperPrefab);
+        if (groundAligned)
+        {
+            serializedDefinition.FindProperty("positionOffset").vector3Value = Vector3.zero;
+            serializedDefinition.FindProperty("altitudeAboveSurface").doubleValue =
+                altitudeAboveSurface;
+        }
         serializedDefinition.ApplyModifiedPropertiesWithoutUndo();
         EditorUtility.SetDirty(definition);
+    }
+
+    private static void AlignNestedPrefabToGround(GameObject puzzle, Transform wrapperRoot)
+    {
+        Renderer[] renderers = puzzle.GetComponentsInChildren<Renderer>(true);
+        if (renderers.Length == 0)
+        {
+            throw new InvalidOperationException(
+                $"Puzzle prefab has no renderer to align: {puzzle.name}");
+        }
+
+        Bounds combinedBounds = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++)
+        {
+            combinedBounds.Encapsulate(renderers[i].bounds);
+        }
+
+        Vector3 boundsCenter = wrapperRoot.InverseTransformPoint(combinedBounds.center);
+        Vector3 boundsBottom = wrapperRoot.InverseTransformPoint(
+            new Vector3(combinedBounds.center.x, combinedBounds.min.y, combinedBounds.center.z));
+
+        puzzle.transform.localPosition += new Vector3(
+            -boundsCenter.x,
+            -boundsBottom.y,
+            -boundsCenter.z);
     }
 
     private static GameObject SaveWrapper(GameObject root, string path)
