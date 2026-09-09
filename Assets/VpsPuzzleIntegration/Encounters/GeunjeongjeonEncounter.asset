@@ -24,7 +24,7 @@ MonoBehaviour:
   latitude: 37.57853
   longitude: 126.976923
   altitude: 0
-  altitudeAboveSurface: 1.5
+  altitudeAboveSurface: 0
   eunRotationEuler: {x: 0, y: 0, z: 0}
   progressReward: 10
   clueText: 
