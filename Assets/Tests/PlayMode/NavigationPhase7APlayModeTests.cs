@@ -103,7 +103,7 @@ public sealed class NavigationPhase7APlayModeTests
     }
 
     [UnityTest]
-    public IEnumerator ArrowPresenter_UsesExistingRelativeAngleForRotation()
+    public IEnumerator CompassPresenter_RotatesNeedleAndDiamondOrbitTogether()
     {
         object destination = CreateWaypoint("TEST_ARROW", 0d, 0d, 10f);
         SetLocation(0d, 0.001d, 5f); // Target bearing is west (270°).
@@ -111,15 +111,19 @@ public sealed class NavigationPhase7APlayModeTests
         Assert.That((bool)Invoke(coordinator, "BeginCompassNavigation", "TEST_ARROW", destination), Is.True);
         TickNavigation();
 
-        GameObject arrowObject = new("TEST_ONLY_Arrow", typeof(RectTransform));
+        GameObject needleObject = new("TEST_ONLY_Needle", typeof(RectTransform));
+        GameObject diamondOrbitObject = new("TEST_ONLY_DiamondOrbit", typeof(RectTransform));
         Component presenter = root.AddComponent(RuntimeType("NavigationArrowPresenter"));
         SetPrivateField(presenter, "navigationManager", navigationManager);
-        SetPrivateField(presenter, "arrowIndicator", arrowObject.GetComponent<RectTransform>());
+        SetPrivateField(presenter, "compassNeedle", needleObject.GetComponent<RectTransform>());
+        SetPrivateField(presenter, "targetDiamondOrbit", diamondOrbitObject.GetComponent<RectTransform>());
         Invoke(presenter, "RefreshPresentation");
 
-        Assert.That(arrowObject.activeSelf, Is.True);
-        Assert.That(Mathf.DeltaAngle(arrowObject.transform.localEulerAngles.z, 270f), Is.EqualTo(0f).Within(0.1f));
-        UnityEngine.Object.Destroy(arrowObject);
+        Assert.That(needleObject.activeSelf, Is.True);
+        Assert.That(Mathf.DeltaAngle(needleObject.transform.localEulerAngles.z, 270f), Is.EqualTo(0f).Within(0.1f));
+        Assert.That(Mathf.DeltaAngle(diamondOrbitObject.transform.localEulerAngles.z, 270f), Is.EqualTo(0f).Within(0.1f));
+        UnityEngine.Object.Destroy(needleObject);
+        UnityEngine.Object.Destroy(diamondOrbitObject);
         yield return null;
     }
 

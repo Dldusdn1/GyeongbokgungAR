@@ -1,18 +1,23 @@
 using UnityEngine;
-using TMPro;
-using UnityEngine.UI;
+using UnityEngine.Serialization;
 
 // Presentation-only binding from NavigationManager's already-calculated
-// relative target angle to an existing UI arrow. Attach this component to an
-// object that remains active; do not attach it to the indicator it hides.
+// relative target angle to the compass needle and the target marker orbit.
+// Attach this component to an object that remains active; do not attach it to
+// the visual root it hides.
 public sealed class NavigationArrowPresenter : MonoBehaviour
 {
     [SerializeField] private NavigationManager navigationManager;
 
-    [Tooltip("Existing arrow artwork. It must point up when its local Z rotation is 0 degrees.")]
-    [SerializeField] private RectTransform arrowIndicator;
+    [Tooltip("Root containing the ring, target marker, and compass needle.")]
+    [SerializeField] private GameObject directionVisualRoot;
 
-    private TMP_Text arrowText;
+    [FormerlySerializedAs("arrowIndicator")]
+    [Tooltip("Compass needle. Its red tip must point up at zero local Z rotation.")]
+    [SerializeField] private RectTransform compassNeedle;
+
+    [Tooltip("Pivot at the ring centre. The target diamond is its child on the upper rim.")]
+    [SerializeField] private RectTransform targetDiamondOrbit;
 
     private bool hasReportedVisibility;
     private bool lastReportedVisibility;
@@ -20,9 +25,6 @@ public sealed class NavigationArrowPresenter : MonoBehaviour
     private void Awake()
     {
         navigationManager ??= FindFirstObjectByType<NavigationManager>();
-        arrowText = arrowIndicator != null ? arrowIndicator.GetComponent<TMP_Text>() : null;
-
-        BuildArrowArtwork();
     }
 
     private void OnEnable()
@@ -44,7 +46,7 @@ public sealed class NavigationArrowPresenter : MonoBehaviour
 
         SetIndicatorVisible(isDirectionAvailable);
 
-        if (!isDirectionAvailable || arrowIndicator == null)
+        if (!isDirectionAvailable)
         {
             return;
         }
@@ -54,17 +56,35 @@ public sealed class NavigationArrowPresenter : MonoBehaviour
         // so negate it: 0 -> up, +90 -> right, -90 -> left, +/-180 -> down.
         float visualZRotationDegrees =
             -(float)navigationManager.RelativeTargetAngleDegrees;
-        arrowIndicator.localRotation = Quaternion.Euler(0f, 0f, visualZRotationDegrees);
+
+        Quaternion directionRotation =
+            Quaternion.Euler(0f, 0f, visualZRotationDegrees);
+
+        if (compassNeedle != null)
+        {
+            compassNeedle.localRotation = directionRotation;
+        }
+
+        if (targetDiamondOrbit != null)
+        {
+            // The diamond is offset to the upper rim and inherits this rotation.
+            // Its left/right points therefore remain tangent to the ring.
+            targetDiamondOrbit.localRotation = directionRotation;
+        }
     }
 
     private void SetIndicatorVisible(bool isVisible)
     {
-        if (arrowIndicator == null)
+        GameObject indicatorObject = directionVisualRoot != null
+            ? directionVisualRoot
+            : compassNeedle != null
+                ? compassNeedle.gameObject
+                : null;
+
+        if (indicatorObject == null)
         {
             return;
         }
-
-        GameObject indicatorObject = arrowIndicator.gameObject;
 
         if (indicatorObject.activeSelf != isVisible)
         {
@@ -100,24 +120,4 @@ public sealed class NavigationArrowPresenter : MonoBehaviour
             this);
     }
 
-    // The original artwork was only a triangle. Build a shaft underneath that
-    // existing arrowhead so the indicator remains a real, readable arrow even
-    // when the configured TMP font has no dedicated arrow-glyph fallback.
-    private void BuildArrowArtwork()
-    {
-        if (arrowIndicator == null)
-        {
-            return;
-        }
-
-        arrowIndicator.sizeDelta = new Vector2(120f, 150f);
-
-        if (arrowText != null)
-        {
-            arrowText.text = "▲";
-            arrowText.fontSize = 76f;
-            arrowText.alignment = TextAlignmentOptions.Top;
-        }
-
-    }
 }
