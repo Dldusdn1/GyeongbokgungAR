@@ -39,7 +39,7 @@ public class TutorialDialogueManager : MonoBehaviour
     {
         dialogueText.text = dialogues[currentIndex].GetLocalizedString();
 
-        // È­¸¶/ºù¸¶ ÀÌ¹ÌÁö Ç¥½Ã
+        // È­ï¿½ï¿½/ï¿½ï¿½ï¿½ï¿½ ï¿½Ì¹ï¿½ï¿½ï¿½ Ç¥ï¿½ï¿½
         UpdateVillainImages();
 
         if (currentIndex == dialogues.Length - 1)
@@ -54,7 +54,7 @@ public class TutorialDialogueManager : MonoBehaviour
 
     private void UpdateVillainImages()
     {
-        // ÀÏ´Ü µÑ ´Ù ¼û±è
+        // ï¿½Ï´ï¿½ ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
         hwamaImage.SetActive(false);
         bingmaImage.SetActive(false);
 
@@ -74,6 +74,7 @@ public class TutorialDialogueManager : MonoBehaviour
         }
         else
         {
+            nextButton.onClick.RemoveListener(NextDialogue);
             uiButtonManager.OpenMainPanel();
         }
     }

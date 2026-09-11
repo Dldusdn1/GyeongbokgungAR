@@ -1,5 +1,7 @@
+using System;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Localization;
 
 /// <summary>
 /// Map-scene UI bridge for the arrival-to-AR handoff. It owns only the small
@@ -7,6 +9,13 @@ using UnityEngine;
 /// </summary>
 public sealed class MapArrivalScanController : MonoBehaviour
 {
+    [Serializable]
+    public sealed class PlaceDialogue
+    {
+        public string placeId;
+        public LocalizedString[] lines;
+    }
+
     [SerializeField] private NavigationModeCoordinator coordinator;
     [SerializeField] private NavigationManager navigationManager;
     // Kept only for existing Test_AR_UI serialization compatibility while the
@@ -16,8 +25,16 @@ public sealed class MapArrivalScanController : MonoBehaviour
     [SerializeField] private GameObject panel;
     [SerializeField] private TMP_Text placeNameText;
     [SerializeField] private TestArVpsEncounterCoordinator vpsEncounterCoordinator;
+
+    [Header("Arrival Dialogue (Haechi, on ExplainPanel)")]
+    [SerializeField] private ExplainPanelDialoguePlayer dialoguePlayer;
+    [SerializeField] private GameObject startArScanButton;    // 기존 버튼, OnClick=StartArScan 그대로 유지
+    [SerializeField] private GameObject chatWithHaechiButton; // 복제한 버튼, OnClick=OnChatWithHaechiClicked
+    [SerializeField] private PlaceDialogue[] arrivalDialogues;
+
     private string arrivedPlaceId;
     private bool puzzleStartRequested;
+    private bool arrivalDialoguePlayed;
 
     private void OnEnable()
     {
@@ -43,10 +60,60 @@ public sealed class MapArrivalScanController : MonoBehaviour
         }
 
         arrivedPlaceId = placeId;
+        arrivalDialoguePlayed = false;
         if (mapPanel != null) mapPanel.SetActive(false);
         if (placeNameText != null) placeNameText.text = FindPlaceDisplayName(placeId);
+        UpdateArrivalButtons();
         panel.transform.SetAsLastSibling();
         panel.SetActive(true);
+    }
+
+    /// <summary>
+    /// ChatWithHaechiButton의 OnClick에 연결. 도착 장소의 해치 대사를
+    /// ExplainPanel에서 재생하고, 끝나면 OnArrivalDialogueComplete가 실행된다.
+    /// </summary>
+    public void OnChatWithHaechiClicked()
+    {
+        LocalizedString[] lines = FindArrivalDialogue(arrivedPlaceId);
+        if (lines == null || lines.Length == 0 || dialoguePlayer == null)
+        {
+            arrivalDialoguePlayed = true;
+            UpdateArrivalButtons();
+            return;
+        }
+
+        if (panel != null) panel.SetActive(false);
+        dialoguePlayer.Play(lines, OnArrivalDialogueComplete);
+    }
+
+    private void OnArrivalDialogueComplete()
+    {
+        arrivalDialoguePlayed = true;
+        UpdateArrivalButtons();
+
+        if (panel != null)
+        {
+            panel.transform.SetAsLastSibling();
+            panel.SetActive(true);
+        }
+    }
+
+    private void UpdateArrivalButtons()
+    {
+        if (chatWithHaechiButton != null) chatWithHaechiButton.SetActive(!arrivalDialoguePlayed);
+        if (startArScanButton != null) startArScanButton.SetActive(arrivalDialoguePlayed);
+    }
+
+    private LocalizedString[] FindArrivalDialogue(string placeId)
+    {
+        if (arrivalDialogues == null) return null;
+
+        foreach (PlaceDialogue entry in arrivalDialogues)
+        {
+            if (entry != null && entry.placeId == placeId) return entry.lines;
+        }
+
+        return null;
     }
 
     public void StartArScan()
@@ -96,6 +163,8 @@ public sealed class MapArrivalScanController : MonoBehaviour
         {
             placeNameText.text = $"{FindPlaceDisplayName(placeId)}\n{message}";
         }
+
+        UpdateArrivalButtons();
 
         if (panel != null)
         {

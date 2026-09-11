@@ -309,6 +309,78 @@ MonoBehaviour:
     m_Localized: "nter your agent name\n for the mission"
     m_Metadata:
       m_Items: []
+  - m_Id: 8772838489686016
+    m_Localized: "This is Geunjeongjeon. It\u2019s the courtyard where the enthronement
+      ceremony was held."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8773229067468800
+    m_Localized: "Do you see the bowl in the corner over there? That's the deumu
+      \u2014 back then, people always kept it filled with water."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8773271123755008
+    m_Localized: "People believed that when the Hwama, a fire spirit, saw its own
+      reflection in the water, it would be startled and flee. That\u2019s why they
+      placed those kinds of dishes all around the palace."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8773317709889536
+    m_Localized: "But it's empty right now. At that rate, you can\u2019t stop anything.
+      Let\u2019s fill it up quickly and get rid of the embers!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8773843948240896
+    m_Localized: This is a pavilion built over a pond. We throw a party and even
+      pray for it to rain a little.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8773913313640448
+    m_Localized: "But this pond isn\u2019t just any pond. People in the old days
+      believed that this water would suppress the blowing wind."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8773948671623168
+    m_Localized: So they put a copper dragon in the water. It says that in the record.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8773999158460416
+    m_Localized: "But it seems the dragon is sound asleep right now. Hey, the embers
+      are still there. That floating artifact looks suspicious\u2014let\u2019s gather
+      it and take a look!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8774084663541760
+    m_Localized: "If we collect them all\u2026 Maybe we might really be able to summon
+      a dragon."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8774746197557248
+    m_Localized: This is Sajeongjeon. It's where the king met with his officials
+      every day.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8774799641378816
+    m_Localized: But there was a fire here too, a long time ago. The painting that
+      hung behind the king's throne burned along with it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8774828615630848
+    m_Localized: "The sun, the moon, and five peaks \u2014 that's what it showed.
+      It's called the Obongdo. Wherever the king sat, that painting hung behind him.
+      It meant the sky and the earth were watching over him."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8774860009996288
+    m_Localized: But ever since it disappeared, this room's been an empty seat that
+      can't protect anything. That's why the ember's still here.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8774887918895104
+    m_Localized: Let's put it back the way it was. Once you piece it all together,
+      this room will go back to guarding the king again.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
