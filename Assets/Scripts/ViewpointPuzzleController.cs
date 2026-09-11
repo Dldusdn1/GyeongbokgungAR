@@ -63,7 +63,7 @@ public class ViewpointPuzzleController : MonoBehaviour
         onPuzzleCleared?.Invoke();
         if (missionProgressUI != null)
         {
-            missionProgressUI.CompleteGeunjeongjeon();
+            missionProgressUI.CompleteSajeongjeon();
         }
         // TODO: 역사 도감 해금, 수호령 대화 호출, 다음 퀘스트(사정전) 안내 로직 연결
     }

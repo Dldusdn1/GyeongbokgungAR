@@ -155,6 +155,7 @@ private void TestLoginForEditor()
 
         FirebaseUser newUser = auth.CurrentUser;
         Debug.Log($"[PC 에디터 테스트] 임시 로그인 성공! 유저 ID: {newUser.UserId}");
+        profileManager.CheckAndShowProfile();
     });
 }
 
