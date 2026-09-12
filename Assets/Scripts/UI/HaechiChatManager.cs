@@ -49,6 +49,7 @@ public class HaechiChatManager : MonoBehaviour
 
         // 서버에 질문 보내기
         spatialRAGClient.SendQuery(message);
+        //ShowHaechiMessage("안녕하세요! 저는 경복궁을 안내하는 해치입니다.");
     }
 
     private void ShowHaechiMessage(string answer)
@@ -70,12 +71,36 @@ public class HaechiChatManager : MonoBehaviour
             messageText.text = message;
         }
 
+        ChatBubbleSize bubbleSize =
+            bubble.GetComponentInChildren<ChatBubbleSize>();
+
+        if (bubbleSize != null)
+        {
+            bubbleSize.UpdateSize();
+        }
+
         StartCoroutine(ScrollToBottom());
     }
+
+    //private IEnumerator ScrollToBottom()
+    //{
+    //    yield return null;
+
+    //    Canvas.ForceUpdateCanvases();
+
+    //    scrollRect.verticalNormalizedPosition = 0f;
+    //}
 
     private IEnumerator ScrollToBottom()
     {
         yield return null;
+        yield return null;
+
+        Canvas.ForceUpdateCanvases();
+
+        LayoutRebuilder.ForceRebuildLayoutImmediate(
+            content as RectTransform
+        );
 
         Canvas.ForceUpdateCanvases();
 
