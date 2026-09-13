@@ -3254,6 +3254,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 567857680}
     - target: {fileID: 8478734499277254547, guid: e79d55c729dea264c9893fdaccaccef9, type: 3}
+      propertyPath: onPuzzleCleared.m_PersistentCalls.m_Calls.Array.size
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8478734499277254547, guid: e79d55c729dea264c9893fdaccaccef9, type: 3}
       propertyPath: onPuzzleCleared.m_PersistentCalls.m_Calls.Array.data[0].m_Target
       value: 
       objectReference: {fileID: 540904487}
@@ -8971,7 +8975,7 @@ PrefabInstance:
       objectReference: {fileID: 567857680}
     - target: {fileID: 1070373228863403810, guid: 9581aef22f54e4b4fb0c675ba9e2937b, type: 3}
       propertyPath: onPuzzleCleared.m_PersistentCalls.m_Calls.Array.size
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1070373228863403810, guid: 9581aef22f54e4b4fb0c675ba9e2937b, type: 3}
       propertyPath: onPuzzleCleared.m_PersistentCalls.m_Calls.Array.data[0].m_Mode
@@ -27645,6 +27649,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9922ff854836bba41a0c52a6a44c64fd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIButtonManager
+  tutorialDialogueManager: {fileID: 225541167}
   videoPanel1: {fileID: 147948981}
   splashPanel: {fileID: 1811218993}
   arrowPanel: {fileID: 1656624505}
@@ -33927,7 +33932,7 @@ PrefabInstance:
       objectReference: {fileID: 567857680}
     - target: {fileID: 3740986517523770292, guid: e61d55a2c44e53a4db606b740944d4b1, type: 3}
       propertyPath: onPuzzleCleared.m_PersistentCalls.m_Calls.Array.size
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3740986517523770292, guid: e61d55a2c44e53a4db606b740944d4b1, type: 3}
       propertyPath: onPuzzleCleared.m_PersistentCalls.m_Calls.Array.data[0].m_Mode
