@@ -163,10 +163,6 @@ MonoBehaviour:
     m_Key: TUTORIAL_07
     m_Metadata:
       m_Items: []
-  - m_Id: 817096366948352
-    m_Key: TUTORIAL_08
-    m_Metadata:
-      m_Items: []
   - m_Id: 817725760012288
     m_Key: SUSPECT_FIRE
     m_Metadata:
