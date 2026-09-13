@@ -156,45 +156,41 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 817082559299584
-    m_Localized: Hi! I'm a guardian spirit sent by HQ to help you! I may not be at
-      full strength yet, but I know everything about history. You can count on me!
+    m_Localized: "Huh, so someone put out the fire \u2014 was it you? You can actually
+      see this ember?\\nNo one's seen it in two hundred years! And you just saw it
+      and put it out. Amazing."
     m_Metadata:
       m_Items: []
   - m_Id: 817084211855360
-    m_Localized: You saw the secret message, right? Someone is erasing the history
-      of Gyeongbokgung Palace.
+    m_Localized: "Alright, guess this is fate too \u2014 let's stick together!"
     m_Metadata:
       m_Items: []
   - m_Id: 817086946541568
-    m_Localized: All the guardian spirits are trying to figure out who's behind it.
-      We've narrowed it down to two suspects. Want to hear who they are?
+    m_Localized: A long time ago, this palace caught fire. The flames were put out,
+      the buildings were rebuilt... but traces like that don't just disappear so
+      easily.
     m_Metadata:
       m_Items: []
   - m_Id: 817088657817600
-    m_Localized: First, the Fire Demon, who once burned Gyeongbokgung to the ground!
-      Second, the Ice Demon, who wants to freeze Joseon's time and stop the flow
-      of history forever!
+    m_Localized: "If no one remembers, the ember doesn't go out. Listen closely \u2014
+      these embers aren't just anywhere."
     m_Metadata:
       m_Items: []
   - m_Id: 817090067103744
-    m_Localized: Whoever is distorting history has weakened us so much that we can't
-      tell who it is. Agent! Follow the navigation through Gyeongbokgung and scan
-      the traces of the past.
+    m_Localized: There's one left wherever people once placed something to guard
+      against fire. A vessel that held water, a painting hung behind the king's throne,
+      something hidden in a pond.
     m_Metadata:
       m_Items: []
   - m_Id: 817091639967744
-    m_Localized: Solve the puzzles and collect the lost pieces of history. They'll
-      lead us to whoever is truly behind all this!
+    m_Localized: "Get it doing what it was originally meant to do, and the ember
+      puts itself out. Fill it with water, restore the painting, find what was lost
+      \u2014 the way to do it is different at every place."
     m_Metadata:
       m_Items: []
   - m_Id: 817093103779840
-    m_Localized: Every piece you collect will restore my power! If our enemy tries
-      to stop you, I'll give you hints and protect you with my barrier!
-    m_Metadata:
-      m_Items: []
-  - m_Id: 817096366948352
-    m_Localized: Once you've collected every piece and my power reaches 100%, we'll
-      seal that villain away for good! Now, let's head to our first destination!
+    m_Localized: Oh, and I'm Haetae. A creature that eats fire and wards off disaster.
+      Nice to meet you!
     m_Metadata:
       m_Items: []
   - m_Id: 817734811320320

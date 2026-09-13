@@ -1,81 +1,29 @@
 using System.Collections;
-using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
 
 public class TutorialDialogueManager : MonoBehaviour
 {
-    [Header("UI")]
-    public TMP_Text dialogueText;
-    public TMP_Text buttonText;
-    public Button nextButton;
+    [SerializeField] private ExplainPanelDialoguePlayer dialoguePlayer;
+    [SerializeField] private LocalizedString[] dialogues;
+    [SerializeField] private UIButtonManager uiButtonManager;
 
-    [Header("Localized Dialogue")]
-    public LocalizedString[] dialogues;
-    public LocalizedString nextText;
-    public LocalizedString startText;
+    // 부팅 시 자동 실행하지 않는다. UIButtonManager.OpenExplainPanel()이
+    // ExplainPanel을 실제로 여는 시점에 이 메서드를 호출해서 시작한다.
+    public void BeginTutorial()
+    {
+        StartCoroutine(BeginTutorialRoutine());
+    }
 
-    [Header("Panel")]
-    public UIButtonManager uiButtonManager;
-
-    [Header("Villain Images")]
-    public GameObject hwamaImage;
-    public GameObject bingmaImage;
-
-    private int currentIndex = 0;
-
-    private IEnumerator Start()
+    private IEnumerator BeginTutorialRoutine()
     {
         yield return LocalizationSettings.InitializationOperation;
-
-        nextButton.onClick.AddListener(NextDialogue);
-
-        ShowDialogue();
+        dialoguePlayer.Play(dialogues, HandleTutorialComplete);
     }
 
-    private void ShowDialogue()
+    private void HandleTutorialComplete()
     {
-        dialogueText.text = dialogues[currentIndex].GetLocalizedString();
-
-        // ȭ��/���� �̹��� ǥ��
-        UpdateVillainImages();
-
-        if (currentIndex == dialogues.Length - 1)
-        {
-            buttonText.text = startText.GetLocalizedString();
-        }
-        else
-        {
-            buttonText.text = nextText.GetLocalizedString();
-        }
-    }
-
-    private void UpdateVillainImages()
-    {
-        // �ϴ� �� �� ����
-        hwamaImage.SetActive(false);
-        bingmaImage.SetActive(false);
-
-        if (currentIndex >= 3)
-        {
-            hwamaImage.SetActive(true);
-            bingmaImage.SetActive(true);
-        }
-    }
-
-    private void NextDialogue()
-    {
-        if (currentIndex < dialogues.Length - 1)
-        {
-            currentIndex++;
-            ShowDialogue();
-        }
-        else
-        {
-            nextButton.onClick.RemoveListener(NextDialogue);
-            uiButtonManager.OpenMainPanel();
-        }
+        uiButtonManager.OpenMainPanel();
     }
 }

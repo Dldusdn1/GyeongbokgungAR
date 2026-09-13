@@ -2,6 +2,7 @@ using UnityEngine;
 
 public class UIButtonManager : MonoBehaviour
 {
+    [SerializeField] private TutorialDialogueManager tutorialDialogueManager;
     public GameObject videoPanel1;
     public GameObject splashPanel;
     public GameObject arrowPanel;
@@ -101,6 +102,7 @@ public class UIButtonManager : MonoBehaviour
     {
         CloseAllPanels();
         explainPanel.SetActive(true);
+        tutorialDialogueManager.BeginTutorial();
     }
 
     public void OpenMainPanel()

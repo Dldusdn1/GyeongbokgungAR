@@ -5662,9 +5662,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 87665052c228a4545a06d0806fd5c66a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TutorialDialogueManager
-  dialogueText: {fileID: 291925704}
-  buttonText: {fileID: 416078469}
-  nextButton: {fileID: 759951250}
+  dialoguePlayer: {fileID: 402223974}
   dialogues:
   - m_TableReference:
       m_TableCollectionName: GUID:cecbc0e2746a4934986f396af4551315
@@ -5722,35 +5720,7 @@ MonoBehaviour:
     m_FallbackState: 0
     m_WaitForCompletion: 0
     m_LocalVariables: []
-  - m_TableReference:
-      m_TableCollectionName: GUID:cecbc0e2746a4934986f396af4551315
-    m_TableEntryReference:
-      m_KeyId: 817096366948352
-      m_Key: 
-    m_FallbackState: 0
-    m_WaitForCompletion: 0
-    m_LocalVariables: []
-  nextText:
-    m_TableReference:
-      m_TableCollectionName: GUID:cecbc0e2746a4934986f396af4551315
-    m_TableEntryReference:
-      m_KeyId: 817733548834816
-      m_Key: 
-    m_FallbackState: 0
-    m_WaitForCompletion: 0
-    m_LocalVariables: []
-  startText:
-    m_TableReference:
-      m_TableCollectionName: GUID:cecbc0e2746a4934986f396af4551315
-    m_TableEntryReference:
-      m_KeyId: 817734811320320
-      m_Key: 
-    m_FallbackState: 0
-    m_WaitForCompletion: 0
-    m_LocalVariables: []
   uiButtonManager: {fileID: 1106279624}
-  hwamaImage: {fileID: 420279354}
-  bingmaImage: {fileID: 1782236522}
   references:
     version: 2
     RefIds: []
