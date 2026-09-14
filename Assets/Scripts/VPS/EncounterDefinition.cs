@@ -46,6 +46,16 @@ public sealed class EncounterDefinition : ScriptableObject
     [SerializeField] private Vector3 rotationOffset = Vector3.zero;
     [SerializeField] private Vector3 scaleMultiplier = Vector3.one;
 
+    [Header("Local AR bypass")]
+    [SerializeField] private bool localFloorPlacement;
+    [SerializeField] private bool localViewpointPlacement;
+    [SerializeField] private float localViewpointDistance = 2f;
+    [SerializeField] private Vector3 localScaleMultiplier = Vector3.one;
+    public bool LocalFloorPlacement => localFloorPlacement;
+    public bool LocalViewpointPlacement => localViewpointPlacement;
+    public float LocalViewpointDistance => localViewpointDistance;
+    public bool HasLocalFallbackPlacement => localFloorPlacement || localViewpointPlacement;
+
     [Header("Geospatial Fixed Placement")]
     [SerializeField] private EncounterPlacementMode placementMode = EncounterPlacementMode.CameraRelative;
     [SerializeField] private GeospatialAnchorType geospatialAnchorType = GeospatialAnchorType.Terrain;
@@ -145,10 +155,7 @@ public sealed class EncounterDefinition : ScriptableObject
     public EncounterDefinition CreateDevelopmentCameraRelativeCopy()
     {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-        EncounterDefinition copy = Instantiate(this);
-        copy.name = $"{name} (DEV Runtime Copy)";
-        copy.placementMode = EncounterPlacementMode.CameraRelative;
-        return copy;
+        return CreateCameraRelativeCopy($"{name} (DEV Runtime Copy)");
 #else
         Debug.LogError(
             "[Encounter] Development camera-relative copies are unavailable in release builds.",
@@ -200,6 +207,63 @@ public sealed class EncounterDefinition : ScriptableObject
         copy.positionOffset = Vector3.zero;
         copy.rotationOffset = Vector3.zero;
         copy.scaleMultiplier = Vector3.one;
+        return copy;
+#else
+        return null;
+#endif
+    }
+
+    /// <summary>
+    /// Creates an unsaved runtime copy for the release-safe Local AR fallback.
+    /// The source asset and its geospatial placement data are never modified.
+    /// </summary>
+    public EncounterDefinition CreateLocalFallbackCopy()
+    {
+        if (!HasLocalFallbackPlacement)
+        {
+            Debug.LogError($"[Encounter] Local AR fallback is not configured for '{siteId}'.", this);
+            return null;
+        }
+
+        return CreateCameraRelativeCopy($"{name} (Local AR Fallback Runtime Copy)");
+    }
+
+    private EncounterDefinition CreateCameraRelativeCopy(string runtimeName)
+    {
+        EncounterDefinition copy = Instantiate(this);
+        copy.name = runtimeName;
+        copy.placementMode = EncounterPlacementMode.CameraRelative;
+        if (HasLocalFallbackPlacement)
+        {
+            copy.scaleMultiplier = localScaleMultiplier;
+            copy.positionOffset = Vector3.zero;
+        }
+        return copy;
+    }
+
+    /// <summary>
+    /// Creates an unsaved development-only Terrain copy at a fixed field seed.
+    /// The content origin is placed directly on the resolved ground surface.
+    /// </summary>
+    public EncounterDefinition CreateDevelopmentFieldSeedTerrainCopy(
+        double seedLatitude,
+        double seedLongitude,
+        Quaternion seedEunRotation,
+        Vector3 runtimeScaleMultiplier)
+    {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        EncounterDefinition copy = Instantiate(this);
+        copy.name = $"{name} (FIELD Seed Terrain Runtime Copy)";
+        copy.placementMode = EncounterPlacementMode.GeospatialFixed;
+        copy.geospatialAnchorType = GeospatialAnchorType.Terrain;
+        copy.latitude = seedLatitude;
+        copy.longitude = seedLongitude;
+        copy.altitude = 0d;
+        copy.altitudeAboveSurface = 0d;
+        copy.eunRotationEuler = seedEunRotation.eulerAngles;
+        copy.positionOffset = Vector3.zero;
+        copy.rotationOffset = Vector3.zero;
+        copy.scaleMultiplier = runtimeScaleMultiplier;
         return copy;
 #else
         return null;

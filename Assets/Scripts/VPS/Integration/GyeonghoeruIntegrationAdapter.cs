@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -7,6 +8,7 @@ public sealed class GyeonghoeruIntegrationAdapter : MonoBehaviour
     [SerializeField] private GyeonghoeruPuzzleManager puzzleManager;
     [SerializeField] private Slider progressGauge;
     [SerializeField] private GameObject puzzleCanvas;
+    [SerializeField, Min(0f)] private float completionDelaySeconds = 5f;
 
     private bool listenerRegistered;
     private bool completionForwarded;
@@ -62,10 +64,20 @@ public sealed class GyeonghoeruIntegrationAdapter : MonoBehaviour
         }
 
         completionForwarded = true;
+        StartCoroutine(CompleteAfterDragonDisplay());
+    }
+
+    private IEnumerator CompleteAfterDragonDisplay()
+    {
+        if (completionDelaySeconds > 0f)
+        {
+            yield return new WaitForSeconds(completionDelaySeconds);
+        }
+
         PalacePuzzleRuntimeFeedback.ReportCompletion(
             PalacePuzzleSite.Gyeonghoeru,
             puzzleManager.onPuzzleCleared,
             this);
-        lifecycle.Complete();
+        lifecycle?.Complete();
     }
 }

@@ -40,6 +40,9 @@ public sealed class EncounterController : MonoBehaviour
     private Vector3 debugPreviousCameraPosition;
     private Quaternion debugPreviousCameraRotation;
     private bool hasDebugCameraPose;
+    private ARAnchor localPlacementAnchor;
+    private Coroutine localPlacementCoroutine;
+    private readonly System.Collections.Generic.List<ARRaycastHit> floorHits = new();
 
     public event Action<EncounterDefinition> EncounterCompleted;
     public event Action<EncounterDefinition> EncounterFailed;
@@ -117,6 +120,11 @@ public sealed class EncounterController : MonoBehaviour
         switch (encounter.PlacementMode)
         {
             case EncounterPlacementMode.CameraRelative:
+                if (encounter.HasLocalFallbackPlacement)
+                {
+                    StartCameraRelativePlacement("Local AR fallback placement was selected.", generation);
+                    break;
+                }
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
                 StartCameraRelativePlacement("Camera-relative placement was selected.", generation);
 #else
@@ -273,6 +281,11 @@ public sealed class EncounterController : MonoBehaviour
 
     private void StartCameraRelativePlacement(string reason, int generation)
     {
+        if (encounter.LocalFloorPlacement || encounter.LocalViewpointPlacement)
+        {
+            localPlacementCoroutine = StartCoroutine(PrepareLocalPlacement(generation));
+            return;
+        }
         if (contentParent == null)
         {
             NotifyEncounterStartFailed("Content Parent is missing for camera-relative placement.", generation);
@@ -281,6 +294,169 @@ public sealed class EncounterController : MonoBehaviour
 
         Debug.Log($"[Encounter] Camera-relative placement: {reason}", this);
         SpawnContent(contentParent, true, generation);
+    }
+
+    private IEnumerator PrepareLocalPlacement(int generation)
+    {
+        if (arCamera == null) arCamera = Camera.main;
+        if (arCamera == null || !TryGetAnchorManager(out ARAnchorManager manager))
+        {
+            NotifyEncounterStartFailed("Local AR camera/anchor manager missing.", generation);
+            yield break;
+        }
+        manager.enabled = true;
+        ARPlaneManager planes = null;
+        ARRaycastManager rays = null;
+        if (encounter.LocalFloorPlacement)
+        {
+            planes = manager.GetComponent<ARPlaneManager>();
+            if (planes == null) planes = manager.gameObject.AddComponent<ARPlaneManager>();
+            planes.enabled = true;
+            planes.requestedDetectionMode |= PlaneDetectionMode.Horizontal;
+            rays = manager.GetComponent<ARRaycastManager>();
+            if (rays == null) rays = manager.gameObject.AddComponent<ARRaycastManager>();
+            rays.enabled = true;
+        }
+        float deadline = Time.realtimeSinceStartup + 30f;
+        while (IsCurrentPlacement(generation) && Time.realtimeSinceStartup < deadline)
+        {
+            if (ARSession.state == ARSessionState.SessionTracking && manager.subsystem != null && manager.subsystem.running)
+            {
+                if (encounter.LocalViewpointPlacement)
+                {
+                    Vector3 forward = Vector3.ProjectOnPlane(arCamera.transform.forward, Vector3.up).normalized;
+                    if (forward.sqrMagnitude > 0.5f)
+                    {
+                        Pose pose = new(arCamera.transform.position + forward * encounter.LocalViewpointDistance,
+                            Quaternion.LookRotation(forward, Vector3.up));
+                        localPlacementCoroutine = null;
+                        CreateLocalAnchorAndSpawn(pose, null, generation);
+                        yield break;
+                    }
+                }
+                else
+                {
+                    Vector3 forward = Vector3.ProjectOnPlane(arCamera.transform.forward, Vector3.up).normalized;
+                    if (forward.sqrMagnitude < 0.5f) { yield return null; continue; }
+                    Vector3 ahead = arCamera.transform.position + forward * Mathf.Max(1f, encounter.LocalViewpointDistance);
+                    if (!rays.Raycast(new Ray(ahead, Vector3.down), floorHits, TrackableType.PlaneWithinPolygon))
+                    { yield return null; continue; }
+                    ARPlane lowestPlane = null;
+                    Pose lowestPose = default;
+                    foreach (ARRaycastHit hit in floorHits)
+                    {
+                        ARPlane plane = planes.GetPlane(hit.trackableId);
+                        if (plane == null || plane.alignment != PlaneAlignment.HorizontalUp ||
+                            plane.trackingState != TrackingState.Tracking ||
+                            hit.pose.position.y > arCamera.transform.position.y - 0.5f) continue;
+
+                        if (lowestPlane == null || hit.pose.position.y < lowestPose.position.y)
+                        {
+                            lowestPlane = plane;
+                            lowestPose = new Pose(
+                                hit.pose.position,
+                                Quaternion.LookRotation(-forward, Vector3.up));
+                        }
+                    }
+
+                    if (lowestPlane != null)
+                    {
+                        localPlacementCoroutine = null;
+                        CreateLocalAnchorAndSpawn(lowestPose, lowestPlane, generation);
+                        yield break;
+                    }
+                }
+            }
+            yield return null;
+        }
+        localPlacementCoroutine = null;
+        NotifyEncounterStartFailed("Local AR placement failed.", generation);
+    }
+
+    private async void CreateLocalAnchorAndSpawn(Pose pose, ARPlane plane, int generation)
+    {
+        if (!IsCurrentPlacement(generation)) return;
+
+        if (!TryGetAnchorManager(out ARAnchorManager manager))
+        {
+            NotifyEncounterStartFailed("Local AR anchor manager missing.", generation);
+            return;
+        }
+
+        ARAnchor anchor = null;
+        string anchorApi = "ARAnchorManager.AttachAnchor";
+        try
+        {
+            if (plane != null && manager.subsystem != null)
+            {
+                try
+                {
+                    anchor = manager.AttachAnchor(plane, pose);
+                }
+                catch (Exception exception)
+                {
+                    LogDevelopment($"{anchorApi} unavailable: {exception.GetType().Name}: {exception.Message}");
+                }
+            }
+
+            if (anchor == null)
+            {
+                anchorApi = "ARAnchorManager.TryAddAnchorAsync";
+                Result<ARAnchor> result = await manager.TryAddAnchorAsync(pose);
+                if (result.status.IsSuccess())
+                {
+                    anchor = result.value;
+                }
+                else
+                {
+                    LogDevelopment($"{anchorApi} failed: {result.status}");
+                }
+            }
+        }
+        catch (Exception exception)
+        {
+            LogDevelopment($"{anchorApi} threw {exception.GetType().Name}: {exception.Message}");
+        }
+
+        if (!IsCurrentPlacement(generation) || !isActiveAndEnabled)
+        {
+            RemoveLocalAnchor(anchor);
+            return;
+        }
+
+        if (anchor == null)
+        {
+            NotifyEncounterStartFailed("Local AR anchor creation failed.", generation);
+            return;
+        }
+
+        localPlacementAnchor = anchor;
+        LogDevelopment(
+            $"Local AR anchor created via {anchorApi}. trackableId={anchor.trackableId}, pose={pose.position}");
+        SpawnContent(localPlacementAnchor.transform, false, generation);
+    }
+
+    private void RemoveLocalAnchor(ARAnchor anchor)
+    {
+        if (anchor == null) return;
+
+        bool removed = false;
+        if (anchorManager != null && anchorManager.enabled)
+        {
+            try
+            {
+                removed = anchorManager.TryRemoveAnchor(anchor);
+            }
+            catch (Exception exception)
+            {
+                LogDevelopment($"Local AR anchor removal failed: {exception.Message}");
+            }
+        }
+
+        if (!removed && anchor != null)
+        {
+            Destroy(anchor.gameObject);
+        }
     }
 
     private void SpawnContent(Transform parent, bool placeInFrontOfCamera, int generation)
@@ -308,6 +484,20 @@ public sealed class EncounterController : MonoBehaviour
         if (placeInFrontOfCamera)
         {
             PlaceContentInFrontOfCamera();
+        }
+
+        if (encounter.PlacementMode == EncounterPlacementMode.CameraRelative && encounter.LocalViewpointPlacement)
+        {
+            var viewpoint = spawnedContent.GetComponentInChildren<ViewpointPuzzleController>(true);
+            if (viewpoint == null || viewpoint.targetViewPoint == null)
+            {
+                NotifyEncounterStartFailed("Puzzle target viewpoint missing.", generation);
+                ClearEncounter();
+                return;
+            }
+            Transform target = viewpoint.targetViewPoint;
+            spawnedContent.transform.rotation = parent.rotation * Quaternion.Inverse(target.rotation) * spawnedContent.transform.rotation;
+            spawnedContent.transform.position += parent.position - target.position;
         }
 
         LogSpawnedContentState();
@@ -491,7 +681,7 @@ public sealed class EncounterController : MonoBehaviour
 
     private IEnumerator LogEncounterTrackingForFiveSeconds()
     {
-        for (int second = 1; second <= 5; second++)
+        for (int second = 1; second <= 120 && spawnedContent != null; second++)
         {
             yield return new WaitForSecondsRealtime(1f);
 
@@ -666,6 +856,18 @@ public sealed class EncounterController : MonoBehaviour
         // alongside a scene transition or a later encounter request.
         placementGeneration++;
         placementInProgress = false;
+
+        if (localPlacementCoroutine != null)
+        {
+            StopCoroutine(localPlacementCoroutine);
+            localPlacementCoroutine = null;
+        }
+        if (localPlacementAnchor != null)
+        {
+            ARAnchor anchorToRemove = localPlacementAnchor;
+            localPlacementAnchor = null;
+            RemoveLocalAnchor(anchorToRemove);
+        }
 
         if (geospatialPlacementCoroutine != null)
         {

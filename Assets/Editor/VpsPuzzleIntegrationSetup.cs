@@ -241,6 +241,11 @@ public static class VpsPuzzleIntegrationSetup
             puzzle,
             SajeongViewpointPuzzlePath);
 
+        // Keep the target viewpoint at the anchor height (Terrain offset: 1.5m).
+        // Ground-aligning the artwork would raise this viewpoint by about 7m.
+        Vector3 viewpointPosition = root.transform.InverseTransformPoint(manager.targetViewPoint.position);
+        puzzle.transform.localPosition -= Vector3.up * viewpointPosition.y;
+
         SerializedObject serializedAdapter = new(adapter);
         SetReference(serializedAdapter, "lifecycle", lifecycle);
         SetReference(serializedAdapter, "puzzleManager", manager);
