@@ -1,3 +1,4 @@
+using System.Collections;
 using TMPro;
 using Google.XR.ARCoreExtensions;
 using UnityEngine;
@@ -48,6 +49,9 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
     [SerializeField] private PuzzleIntegrationProgress progress;
     [SerializeField] private Transform puzzleRoot;
 
+    [Header("Local AR Fallback")]
+    [SerializeField, Min(1f)] private float localFallbackDeadlineSeconds = 9f;
+
     [Header("Existing UI")]
     [SerializeField] private Button scanButton;
     [SerializeField] private Button returnToCameraButton;
@@ -58,6 +62,8 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
     private bool encounterActive;
     private bool returningToCamera;
     private EncounterDefinition activeEncounter;
+    private bool localFallbackActive;
+    private Coroutine localFallbackDeadlineCoroutine;
 
     public event System.Action ScanStarted;
     public event System.Action LocalizationFailed;
@@ -175,6 +181,7 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
 
     private void OnDisable()
     {
+        StopLocalFallbackDeadline();
         if (locationSelector != null)
         {
             locationSelector.PlaceEntered -= HandlePlaceEntered;
@@ -275,6 +282,8 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
         }
 
         selectedPlace = place;
+        StopLocalFallbackDeadline();
+        localFallbackActive = false;
         DebugFlow($"Selected placeId={place.PlaceId}, mode={localizationMode}");
         DestroyRuntimeDevelopmentEncounter();
         activeEncounter = IsDevelopmentHomeTerrainTest || IsDevelopmentFieldSeedWgs84
@@ -303,6 +312,7 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
         if (selectedPlace == place)
         {
             selectedPlace = null;
+            StopLocalFallbackDeadline();
         }
 
         State = PuzzleIntegrationState.SearchingPlace;
@@ -401,6 +411,11 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
         );
         DebugFlow("Localizer start requested.");
         ScanStarted?.Invoke();
+        if (localizationMode == PuzzleIntegrationLocalizationMode.Real &&
+            selectedPlace.Encounter.HasLocalFallbackPlacement)
+        {
+            localFallbackDeadlineCoroutine = StartCoroutine(WaitForLocalFallbackDeadline());
+        }
         ActiveProvider.StartLocalization();
         return true;
     }
@@ -418,6 +433,7 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
         switch (state)
         {
             case VpsLocalizationState.Localized:
+                StopLocalFallbackDeadline();
                 DebugFlow($"Localized, selected={selectedPlace?.PlaceId}");
                 HandleLocalized();
                 if (IsDevelopmentMock)
@@ -433,6 +449,10 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
                     $"Localization failed: VPS localization failed. Please scan again. " +
                     $"selected={selectedPlace?.PlaceId}"
                 );
+                if (!encounterActive && TryStartLocalFallback("VPS localization failed"))
+                {
+                    break;
+                }
                 if (!encounterActive)
                 {
                     State = PuzzleIntegrationState.Arrived;
@@ -502,7 +522,7 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
             {
                 State = PuzzleIntegrationState.Arrived;
                 SetScanButtonVisible(true, true);
-                SetStatus("FIELD SEED WGS84: runtime EncounterDefinition 생성 실패");
+                SetStatus("FIELD SEED: runtime EncounterDefinition 생성 실패");
                 LocalizationFailed?.Invoke();
                 return;
             }
@@ -512,7 +532,9 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
                 $"[FIELD SEED FULL FLOW] build marker=FULL_FLOW_SEED_V1, " +
                 $"placeId={selectedPlace.PlaceId}, VPS Localized=true, " +
                 $"seedLat={activeEncounter.Latitude:F7}, seedLon={activeEncounter.Longitude:F7}, " +
-                $"liveWgs84Altitude={activeEncounter.Altitude:F3}, " +
+                $"anchorAltitude={activeEncounter.Altitude:F3}, " +
+                $"altitudeAboveSurface={activeEncounter.AltitudeAboveSurface:F3}, " +
+                $"scale={activeEncounter.ScaleMultiplier}, " +
                 $"placementMode={activeEncounter.PlacementMode}, anchorType={activeEncounter.GeospatialAnchorType}");
         }
 
@@ -538,8 +560,19 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
         }
 
         GeospatialPose pose = earthManager.CameraGeospatialPose;
-        activeEncounter = selectedPlace.Encounter.CreateDevelopmentFieldSeedWgs84Copy(
-            latitude, longitude, pose.Altitude, Quaternion.Euler(0f, yaw, 0f));
+        Quaternion seedRotation = Quaternion.Euler(0f, yaw, 0f);
+        bool isGeunjeongjeon = selectedPlace.PlaceId == "GEUNJEONGJEON";
+        activeEncounter = isGeunjeongjeon
+            ? selectedPlace.Encounter.CreateDevelopmentFieldSeedTerrainCopy(
+                latitude,
+                longitude,
+                seedRotation,
+                Vector3.one)
+            : selectedPlace.Encounter.CreateDevelopmentFieldSeedWgs84Copy(
+                latitude,
+                longitude,
+                pose.Altitude,
+                seedRotation);
         return activeEncounter != null;
 #else
         return false;
@@ -695,6 +728,11 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
             return;
         }
 
+        if (!localFallbackActive && TryStartLocalFallback($"Geospatial placement failed: {reason}"))
+        {
+            return;
+        }
+
         State = PuzzleIntegrationState.Arrived;
         DebugFlow($"Flow state -> {State}; encounter start failed: {reason}");
         SetScanButtonVisible(true, true);
@@ -713,7 +751,15 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
         }
 
         LocalizationFailed?.Invoke();
-        DestroyRuntimeDevelopmentEncounter();
+        if (localFallbackActive)
+        {
+            localFallbackActive = false;
+            ClearEncounter("Local AR fallback placement failed");
+            ReleaseEncounterDefinition("Local AR fallback placement failed");
+            DestroyRuntimeDevelopmentEncounter();
+            activeEncounter = selectedPlace.Encounter;
+            encounterController.SetEncounter(activeEncounter);
+        }
     }
 
     private void HandleEncounterCompleted(EncounterDefinition completedEncounter)
@@ -741,6 +787,7 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
         ClearEncounter("Lifecycle Completed received");
         ReleaseEncounterDefinition("Lifecycle Completed received");
         encounterActive = false;
+        localFallbackActive = false;
         locationSelector?.ReleaseCurrentPlace();
 
         IntegrationPlaceDefinition completedPlace = selectedPlace;
@@ -852,6 +899,8 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
         DestroyRuntimeDevelopmentEncounter();
         selectedPlace = null;
         encounterActive = false;
+        localFallbackActive = false;
+        StopLocalFallbackDeadline();
         returningToCamera = false;
         State = PuzzleIntegrationState.SearchingPlace;
         SetScanButtonVisible(false, false);
@@ -939,8 +988,59 @@ public sealed class PuzzleIntegrationFlow : MonoBehaviour
     private EncounterDefinition CreateActiveEncounter(IntegrationPlaceDefinition place) =>
         IsDevelopmentMock ? place.Encounter.CreateDevelopmentCameraRelativeCopy() : place.Encounter;
 
+    private bool TryStartLocalFallback(string reason)
+    {
+        if (localFallbackActive || localizationMode != PuzzleIntegrationLocalizationMode.Real ||
+            selectedPlace?.Encounter == null || encounterController == null ||
+            !selectedPlace.Encounter.HasLocalFallbackPlacement)
+        {
+            return false;
+        }
+
+        StopLocalFallbackDeadline();
+        EncounterDefinition fallbackEncounter = selectedPlace.Encounter.CreateLocalFallbackCopy();
+        if (fallbackEncounter == null)
+        {
+            return false;
+        }
+
+        DebugFlow($"Starting Local AR fallback. placeId={selectedPlace.PlaceId}, reason={reason}");
+        vpsProvider?.ResetToIdle();
+        ClearEncounter("Switching from VPS/geospatial placement to Local AR fallback");
+        ReleaseEncounterDefinition("Switching to Local AR fallback");
+        DestroyRuntimeDevelopmentEncounter();
+
+        activeEncounter = fallbackEncounter;
+        localFallbackActive = true;
+        State = PuzzleIntegrationState.VpsScanning;
+        SetScanButtonVisible(true, false);
+        encounterController.SetEncounter(activeEncounter);
+        encounterController.StartEncounter();
+        return true;
+    }
+
+    private IEnumerator WaitForLocalFallbackDeadline()
+    {
+        yield return new WaitForSecondsRealtime(localFallbackDeadlineSeconds);
+        localFallbackDeadlineCoroutine = null;
+
+        if (State == PuzzleIntegrationState.VpsScanning && !encounterActive && !localFallbackActive)
+        {
+            TryStartLocalFallback(
+                $"VPS/geospatial hard deadline reached ({localFallbackDeadlineSeconds:F1}s)");
+        }
+    }
+
+    private void StopLocalFallbackDeadline()
+    {
+        if (localFallbackDeadlineCoroutine == null) return;
+        StopCoroutine(localFallbackDeadlineCoroutine);
+        localFallbackDeadlineCoroutine = null;
+    }
+
     private void OnDestroy()
     {
+        StopLocalFallbackDeadline();
         DestroyRuntimeDevelopmentEncounter();
         if (scanButton != null)
         {

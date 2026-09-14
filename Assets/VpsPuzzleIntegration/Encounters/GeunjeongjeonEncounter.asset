@@ -13,6 +13,10 @@ MonoBehaviour:
   m_Name: GeunjeongjeonEncounter
   m_EditorClassIdentifier: Assembly-CSharp::EncounterDefinition
   siteId: GEUNJEONGJEON
+  localFloorPlacement: 1
+  localViewpointPlacement: 0
+  localScaleMultiplier: {x: 1, y: 1, z: 1}
+  localViewpointDistance: 1.5
   displayName: Geunjeongjeon
   encounterType: 0
   contentPrefab: {fileID: 519418691135216050, guid: 86fc8f3ffccb1fe49867049a53e6d945, type: 3}

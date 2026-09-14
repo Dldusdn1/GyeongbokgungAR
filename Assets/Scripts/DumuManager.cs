@@ -26,7 +26,7 @@ public class DumuManager : MonoBehaviour
     public MissionProgressUI missionProgressUI;
     public UnityEvent onPuzzleCleared;
 
-    private float startY;       // B의 시작 y (월드 기준)
+    private float startY;       // B의 시작 y (부모 로컬 기준)
     private float goalY;        // 클리어 판정 y
     private float targetY;      // 현재 목표 y (터치할 때마다 증가)
     private bool isCleared;
@@ -40,7 +40,7 @@ public class DumuManager : MonoBehaviour
             return;
         }
 
-        startY = targetObject.position.y;
+        startY = targetObject.localPosition.y;
         targetY = startY;
         goalY = startY + maxHeight;
     }
@@ -72,7 +72,7 @@ public class DumuManager : MonoBehaviour
     {
         if (targetObject == null) return;
 
-        Vector3 pos = targetObject.position;
+        Vector3 pos = targetObject.localPosition;
 
         if (!Mathf.Approximately(pos.y, targetY))
         {
@@ -80,7 +80,7 @@ public class DumuManager : MonoBehaviour
                 ? Mathf.MoveTowards(pos.y, targetY, moveSpeed * Time.deltaTime)
                 : targetY;
 
-            targetObject.position = pos;
+            targetObject.localPosition = pos;
         }
 
         if (!isCleared && pos.y >= goalY - 0.001f)
@@ -111,7 +111,7 @@ public class DumuManager : MonoBehaviour
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         Debug.Log(
-            $"[Dumu DEV] 터치 감지. currentY={targetObject.position.y:F2}, " +
+            $"[Dumu DEV] 터치 감지. currentLocalY={targetObject.localPosition.y:F2}, " +
             $"targetY={targetY:F2}, goalY={goalY:F2}",
             this);
 #endif
@@ -122,9 +122,9 @@ public class DumuManager : MonoBehaviour
         isCleared = true;
 
         // 오차 보정: 정확히 목표 높이에 스냅
-        Vector3 pos = targetObject.position;
+        Vector3 pos = targetObject.localPosition;
         pos.y = goalY;
-        targetObject.position = pos;
+        targetObject.localPosition = pos;
 
         Debug.Log("[시스템] 근정전 퍼즐 클리어.");
 
