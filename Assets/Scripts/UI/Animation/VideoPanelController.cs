@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.Events;
 using System.Collections;
 
 public class VideoPanelController : MonoBehaviour
@@ -13,50 +14,36 @@ public class VideoPanelController : MonoBehaviour
 
     private Coroutine fadeCoroutine;
 
-    void Start()
-    {
-        SetAlpha(1f);
-    }
+    void Start() => SetAlpha(1f);
 
-    // ¿µ»ó ÄÑ±â Àü¿¡ ¹«Á¶°Ç °ËÁ¤
     public void ForceBlack()
     {
         StopCurrentFade();
         SetAlpha(1f);
     }
 
-    // ¿µ»ó ½ÃÀÛ ÈÄ °ËÁ¤ ¡æ Åõ¸í
     public void StartFadeIn()
     {
         StopCurrentFade();
-        fadeCoroutine = StartCoroutine(
-            FadeTo(0f, fadeInDuration)
-        );
+        fadeCoroutine = StartCoroutine(FadeTo(0f, fadeInDuration));
     }
 
-    // ¿µ»ó ³¡ºÎºĞ Åõ¸í ¡æ °ËÁ¤
     public void StartFadeOut()
     {
         StopCurrentFade();
-        fadeCoroutine = StartCoroutine(
-            FadeTo(1f, fadeOutDuration)
-        );
+        fadeCoroutine = StartCoroutine(FadeTo(1f, fadeOutDuration));
     }
 
-    public void ChangePanel(
-        GameObject currentPanel,
-        GameObject nextPanel)
+    // currentPanelì„ ë„ê³ , onOpenNextPanelë¡œ ë‹¤ìŒ íŒ¨ë„ì„ ì—´ê²Œ í•œ ë’¤ í˜ì´ë“œ
+    public void ChangePanel(GameObject currentPanel, UnityEvent onOpenNextPanel)
     {
         StopCurrentFade();
-
         SetAlpha(1f);
 
         currentPanel.SetActive(false);
-        nextPanel.SetActive(true);
+        onOpenNextPanel?.Invoke();
 
-        fadeCoroutine = StartCoroutine(
-            FadeTo(0f, nextPanelFadeInDuration)
-        );
+        fadeCoroutine = StartCoroutine(FadeTo(0f, nextPanelFadeInDuration));
     }
 
     IEnumerator FadeTo(float targetAlpha, float duration)
@@ -67,13 +54,7 @@ public class VideoPanelController : MonoBehaviour
         while (time < duration)
         {
             time += Time.deltaTime;
-
-            float t = Mathf.Clamp01(time / duration);
-
-            SetAlpha(
-                Mathf.Lerp(startAlpha, targetAlpha, t)
-            );
-
+            SetAlpha(Mathf.Lerp(startAlpha, targetAlpha, Mathf.Clamp01(time / duration)));
             yield return null;
         }
 
@@ -92,9 +73,7 @@ public class VideoPanelController : MonoBehaviour
 
     void SetAlpha(float alpha)
     {
-        if (fadeImage == null)
-            return;
-
+        if (fadeImage == null) return;
         Color c = fadeImage.color;
         c.a = alpha;
         fadeImage.color = c;

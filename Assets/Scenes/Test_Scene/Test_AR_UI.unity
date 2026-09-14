@@ -4172,7 +4172,21 @@ MonoBehaviour:
   videoPlayer: {fileID: 147948983}
   transitionManager: {fileID: 514747818}
   currentPanel: {fileID: 147948981}
-  nextPanel: {fileID: 1811218993}
+  onOpenNextPanel:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 1106279624}
+        m_TargetAssemblyTypeName: UIButtonManager, Assembly-CSharp
+        m_MethodName: OpenSplashPanel
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
   startTime: 0
   fadeBeforeEnd: 2
 --- !u!1 &151637646
@@ -36615,7 +36629,21 @@ MonoBehaviour:
   videoPlayer: {fileID: 1468318592}
   transitionManager: {fileID: 514747818}
   currentPanel: {fileID: 1468318590}
-  nextPanel: {fileID: 402223970}
+  onOpenNextPanel:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 1106279624}
+        m_TargetAssemblyTypeName: UIButtonManager, Assembly-CSharp
+        m_MethodName: OpenExplainPanel
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
   startTime: 1
   fadeBeforeEnd: 2
 --- !u!1 &1477039289

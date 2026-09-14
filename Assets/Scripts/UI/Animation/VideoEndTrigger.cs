@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.Video;
+using UnityEngine.Events;
 using System.Collections;
 
 public class VideoEndTrigger : MonoBehaviour
@@ -12,7 +13,7 @@ public class VideoEndTrigger : MonoBehaviour
 
     [Header("Panels")]
     public GameObject currentPanel;
-    public GameObject nextPanel;
+    public UnityEvent onOpenNextPanel; // GameObject nextPanel ëŒ€ì‹ 
 
     [Header("Video Settings")]
     public double startTime = 0.7;
@@ -23,17 +24,11 @@ public class VideoEndTrigger : MonoBehaviour
     void OnEnable()
     {
         fadeStarted = false;
+        if (videoPlayer == null || transitionManager == null) return;
 
-        if (videoPlayer == null ||
-            transitionManager == null)
-            return;
-
-        // ¡Ú Á¦ÀÏ ¸ÕÀú È­¸éºÎÅÍ °ËÁ¤À¸·Î µ¤À½
         transitionManager.ForceBlack();
-
         videoPlayer.playOnAwake = false;
         videoPlayer.isLooping = false;
-
         videoPlayer.loopPointReached += OnVideoFinished;
 
         StartCoroutine(PlayRoutine());
@@ -47,53 +42,33 @@ public class VideoEndTrigger : MonoBehaviour
 
     IEnumerator PlayRoutine()
     {
-        // ±âÁ¸ Àç»ý ¿ÏÀüÈ÷ Á¤Áö
         videoPlayer.Stop();
-
-        // ¿µ»ó ÁØºñ
         videoPlayer.Prepare();
+        while (!videoPlayer.isPrepared) yield return null;
 
-        while (!videoPlayer.isPrepared)
-            yield return null;
-
-        // ¡Ú ¾ÕºÎºÐ °Ç³Ê¶Ù±â
         videoPlayer.time = startTime;
-
-        // Seek°¡ Àû¿ëµÉ ½Ã°£À» Á¶±Ý ÁÜ
         yield return null;
         yield return null;
 
-        // ¿µ»ó Àç»ý
         videoPlayer.Play();
+        while (!videoPlayer.isPlaying) yield return null;
 
-        while (!videoPlayer.isPlaying)
-            yield return null;
-
-        // ¡Ú ÀÌÁ¦¼­¾ß °ËÁ¤À» ¼­¼­È÷ ¾ø¾Ú
         transitionManager.StartFadeIn();
 
         while (videoPlayer.isPlaying)
         {
-            double remaining =
-                videoPlayer.length - videoPlayer.time;
-
-            if (!fadeStarted &&
-                remaining <= fadeBeforeEnd)
+            double remaining = videoPlayer.length - videoPlayer.time;
+            if (!fadeStarted && remaining <= fadeBeforeEnd)
             {
                 fadeStarted = true;
-
                 transitionManager.StartFadeOut();
             }
-
             yield return null;
         }
     }
 
     void OnVideoFinished(VideoPlayer vp)
     {
-        transitionManager.ChangePanel(
-            currentPanel,
-            nextPanel
-        );
+        transitionManager.ChangePanel(currentPanel, onOpenNextPanel);
     }
 }
