@@ -23,7 +23,7 @@ public class GyeonghoeruPuzzleManager : MonoBehaviour
     public Slider progressGauge; 
     public GameObject bronzeDragonPrefab; 
     [Tooltip("용은 클리어 시 유저가 볼 수 있게 유저 정면에 스폰")]
-    public float dragonSpawnDistance = 3.0f;
+    public float dragonSpawnDistance = 10.0f;
 
     [Header("이벤트")]
     public UnityEvent onPuzzleCleared;
@@ -161,7 +161,8 @@ public class GyeonghoeruPuzzleManager : MonoBehaviour
         
         Vector3 lookDir = arCamera.position - bronzeDragonInstance.transform.position;
         lookDir.y = 0;
-        bronzeDragonInstance.transform.rotation = Quaternion.LookRotation(lookDir);
+        bronzeDragonInstance.transform.rotation =
+            Quaternion.LookRotation(lookDir) * Quaternion.Euler(90f, 0f, 0f);
 
         Debug.Log("[시스템] 경회루 퍼즐 클리어. 청동 용이 등장했습니다.");
         onPuzzleCleared?.Invoke();
